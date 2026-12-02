@@ -36,6 +36,7 @@ for a figure.
 """
 
 import argparse
+import itertools
 import json
 import os
 from collections import Counter
@@ -79,7 +80,7 @@ def collapse_probability(scores, group_size):
     observed skip rate that ``--history`` prints beside it is the measurement
     that does not make the assumption, and the two are worth reading together.
     """
-    counts = Counter(scores)
+    counts = Counter(round(s, 6) for s in scores)
     total = sum(counts.values())
     if not total:
         return float("nan")
@@ -198,7 +199,7 @@ def plot(group_sizes, accuracies, measured, figure_dir,
     ]
 
     fig, ax = plt.subplots(figsize=(6.5, 3.5))
-    for p, style in zip(accuracies, styles):
+    for p, style in zip(accuracies, itertools.cycle(styles)):
         ax.plot(group_sizes,
                 [zero_gradient_probability(p, g) for g in group_sizes],
                 lw=2.0, markersize=4, label=f"binary reward, {p:.0%} correct",

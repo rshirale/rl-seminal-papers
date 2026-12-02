@@ -60,10 +60,23 @@ def extract_json(text):
     if start < 0:
         return None
     depth = 0
+    in_string = False
+    escape = False
     for i in range(start, len(text)):
-        if text[i] == "{":
+        ch = text[i]
+        if in_string:
+            if escape:
+                escape = False
+            elif ch == "\\":
+                escape = True
+            elif ch == '"':
+                in_string = False
+            continue
+        if ch == '"':
+            in_string = True
+        elif ch == "{":
             depth += 1
-        elif text[i] == "}":
+        elif ch == "}":
             depth -= 1
             if depth == 0:
                 return text[start:i + 1]
@@ -125,14 +138,17 @@ def compute_json_reward(output_text, target):
     # Value vocabulary and value type. `"resolved": "true"` is a string, and
     # the isinstance check is what separates it from a real boolean -- the
     # single most common near-miss in this task.
-    if str(data.get("severity", "")) in SEVERITIES:
+    if isinstance(data.get("severity"), str) and data["severity"] in SEVERITIES:
         reward += 0.5
     if isinstance(data.get("resolved"), bool):
         reward += 0.5
 
-    # Tier 3 -- content, against this ticket's own target record.
+    # Tier 3 -- content, against this ticket's own target record. Exact type
+    # matching prevents Python's `1 == True` / `0 == False` from crediting an
+    # integer as a boolean match.
     for key in SCHEMA_KEYS:
-        if key in data and data[key] == target[key]:
+        if (key in data and type(data[key]) is type(target[key])
+                and data[key] == target[key]):
             reward += 0.5
     return reward
 
@@ -165,5 +181,8 @@ def is_compliant(output_text, target=None):
     except json.JSONDecodeError:
         return False
     return (isinstance(data, dict) and set(data) == set(SCHEMA_KEYS)
-            and str(data.get("severity")) in SEVERITIES
+            and isinstance(data.get("ticket_id"), str)
+            and isinstance(data.get("component"), str)
+            and isinstance(data.get("severity"), str)
+            and data["severity"] in SEVERITIES
             and isinstance(data.get("resolved"), bool))

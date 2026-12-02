@@ -229,6 +229,32 @@ def test_notebook_objective_matches_the_module_numerically():
     assert namespace["grpo_loss"](logp, old, ref, rewards, 4).item() == \
         pytest.approx(grpo_loss(logp, old, ref, rewards, 4).item(), abs=1e-6)
 
+    # 2D per-token parity with mask.
+    logp_2d = torch.randn(8, 5)
+    old_2d = torch.randn(8, 5)
+    ref_2d = torch.randn(8, 5)
+    mask_2d = torch.tensor([[1, 1, 1, 0, 0]] * 8, dtype=torch.float32)
+    assert namespace["grpo_loss"](
+        logp_2d, old_2d, ref_2d, rewards, 4, mask=mask_2d
+    ).item() == pytest.approx(
+        grpo_loss(logp_2d, old_2d, ref_2d, rewards, 4, mask=mask_2d).item(),
+        abs=1e-6,
+    )
+
+
+def test_notebook_summary_cell_survives_one_scored_step():
+    """Regression guard: a 1-step scored run must not divide by zero when
+    reporting first/last half reward averages."""
+    cell = find_cell("mean reward, first half")
+    namespace = {
+        "evaluate": lambda rows: 0.5,
+        "EVAL_ROWS": [],
+        "baseline": 0.4,
+        "STEPS": 1,
+        "history": [{"step": 0, "reward": 4.2, "skipped": False}],
+    }
+    exec(compile(cell, "<notebook summary>", "exec"), namespace)
+
 
 # --------------------------------------------------------------------------
 # Full execution
@@ -329,6 +355,14 @@ def test_notebook_logprob_matches_the_module(ch07_oracle_lm):
         # Not just the same numbers: the same grad mode. A notebook that
         # returned a detached tensor here would train nothing.
         assert theirs.requires_grad == ours.requires_grad == use_adapter
+
+        theirs_tok, theirs_mask = namespace["token_logprobs"](
+            prompt_ids, gen_ids, use_adapter=use_adapter)
+        ours_tok, ours_mask = policy.token_logprobs(
+            prompt_ids, gen_ids, use_adapter=use_adapter)
+        assert torch.allclose(theirs_tok.detach(), ours_tok.detach(), atol=1e-6)
+        assert torch.equal(theirs_mask, ours_mask)
+        assert theirs_tok.requires_grad == ours_tok.requires_grad == use_adapter
 
 
 def test_notebook_left_pads_for_batched_generation():

@@ -46,6 +46,27 @@ def test_extract_json_handles_nesting():
     assert extract_json(text) == '{"outer": {"inner": 1}}'
 
 
+def test_extract_json_ignores_braces_inside_string_literals():
+    text = '{"component": "error in }auth{ \\"}x\\"", "resolved": true} tail'
+    assert extract_json(text) == (
+        '{"component": "error in }auth{ \\"}x\\"", "resolved": true}')
+
+
+def test_integer_boolean_does_not_earn_content_bonus():
+    """Python evaluates `1 == True` and `0 == False`, so Tier 3 must require
+    matching types as well as equal values."""
+    int_bool = dict(TARGET, resolved=1 if TARGET["resolved"] else 0)
+    assert compute_json_reward(json.dumps(int_bool), TARGET) == pytest.approx(
+        compute_json_reward(json.dumps(TARGET), TARGET) - 1.0)
+
+
+def test_compliance_rejects_non_string_ticket_id_or_component():
+    bad_tid = dict(TARGET, ticket_id=1234)
+    bad_comp = dict(TARGET, component=None)
+    assert not is_compliant(json.dumps(bad_tid), TARGET)
+    assert not is_compliant(json.dumps(bad_comp), TARGET)
+
+
 def test_extract_json_returns_none_for_prose_and_for_unterminated_objects():
     assert extract_json("no braces here") is None
     assert extract_json('{"ticket_id": "1", "severity": "high"') is None
@@ -256,6 +277,12 @@ def test_collapse_probability_of_a_single_valued_sample_is_one():
     assert group_size.collapse_probability([4.0] * 10, 8) == pytest.approx(1.0)
 
 
+def test_collapse_probability_merges_float_rounding_noise():
+    noisy = [5.6, 1.0 + 1.0 + 1.0 - 0.2 * 2 + 0.5 + 0.5 + 2.0,
+             5.6 + 1e-15, 5.6 - 1e-15]
+    assert group_size.collapse_probability(noisy, 4) == pytest.approx(1.0)
+
+
 def test_group_size_reports_history_written_by_the_trainer(tmp_path):
     """The history contract between the two scripts, without a model.
 
@@ -341,6 +368,75 @@ def test_group_advantages_rejects_a_ragged_batch():
 
     with pytest.raises(ValueError, match="whole number of groups"):
         group_advantages(torch.zeros(7), 4)
+
+
+@requires_torch
+def test_group_advantages_rejects_group_size_below_two():
+    import torch
+
+    from src.part_2_methods.ch07_grpo.grpo import group_advantages
+
+    for bad in (0, -1, 1):
+        with pytest.raises(ValueError, match="at least 2"):
+            group_advantages(torch.zeros(4), bad)
+
+
+@requires_torch
+def test_per_token_grpo_loss_catches_cancelling_token_kl_drift():
+    """DeepSeekMath Eq. (3)--(4) evaluates Schulman's k3 KL per token.
+
+    When half the tokens drift by +2 nats and half by -2 nats, the sequence
+    mean log-ratio is 0 so a sequence-level KL penalty vanishes; the 2D
+    per-token path must report a strictly positive KL and nonzero gradients.
+    """
+    import torch
+
+    from src.part_2_methods.ch07_grpo.grpo import grpo_loss
+
+    logp = torch.tensor([[2.0, -2.0, 0.0],
+                         [2.0, -2.0, 0.0]], requires_grad=True)
+    ref = torch.zeros_like(logp)
+    mask = torch.tensor([[1.0, 1.0, 0.0],
+                         [1.0, 1.0, 0.0]])
+    rewards = torch.tensor([1.0, 1.0])
+
+    loss = grpo_loss(logp, logp.detach(), ref, rewards, group_size=2,
+                     kl_beta=0.04, mask=mask)
+    expected_kl = 0.5 * ((math.exp(-2.0) + 2.0 - 1.0)
+                         + (math.exp(2.0) - 2.0 - 1.0))
+    assert loss.item() == pytest.approx(0.04 * expected_kl, rel=1e-5)
+
+    loss.backward()
+    # Token 0 drifted above ref (+2), token 1 below ref (-2), token 2 masked.
+    assert logp.grad[0, 0] > 0
+    assert logp.grad[0, 1] < 0
+    assert logp.grad[0, 2] == 0.0
+
+
+@requires_torch
+def test_per_token_grpo_loss_masked_overflow_does_not_produce_nan():
+    """Huge log-ratios on masked pad tokens must not overflow exp to inf and
+    poison the loss or gradient via inf * 0 = nan."""
+    import torch
+
+    from src.part_2_methods.ch07_grpo.grpo import grpo_loss
+
+    logp = torch.tensor([[-1.0, -500.0],
+                         [-1.0, -500.0]], requires_grad=True)
+    old = torch.tensor([[-1.0, 0.0],
+                        [-1.0, 0.0]])
+    ref = torch.tensor([[-1.0, 0.0],
+                        [-1.0, 0.0]])
+    mask = torch.tensor([[1.0, 0.0],
+                         [1.0, 0.0]])
+    rewards = torch.tensor([1.0, 3.0])
+
+    loss = grpo_loss(logp, old, ref, rewards, group_size=2, mask=mask)
+    assert torch.isfinite(loss)
+    loss.backward()
+    assert torch.all(torch.isfinite(logp.grad))
+    assert logp.grad[0, 1] == 0.0
+    assert logp.grad[1, 1] == 0.0
 
 
 @requires_torch
@@ -814,6 +910,59 @@ def test_main_evaluates_the_holdout_tail_when_asked(monkeypatch):
                         verbose=False)
         # Once before the run and once after, both on the same slice.
         assert policy.evaluated == [expected, expected]
+
+
+@requires_torch
+def test_eval_holdout_never_trains_on_holdout_rows(monkeypatch):
+    """Even when steps exceed dataset_size - eval_rows, holdout rows stay
+    strictly out of the training loop."""
+    from src.part_2_methods.ch07_grpo import train_json
+
+    data = dataset.make_dataset(8)
+    holdout_texts = {row["text"] for row in data[-2:]}
+    seen_train_prompts = []
+
+    varied = [json.dumps(data[0]["target"]), "not json at all"]
+    policy = stub_policy(varied, 2)
+    orig_sample = policy.sample_group
+
+    def tracking_sample(prompt, n, **kwargs):
+        seen_train_prompts.append(prompt)
+        return orig_sample(prompt, n, **kwargs)
+
+    policy.sample_group = tracking_sample
+    _patched_policy(monkeypatch, train_json, policy)
+
+    train_json.main(steps=12, group_size=2, dataset_size=8, eval_rows=2,
+                    eval_holdout=True, device="cpu", threads=0, verbose=False)
+    assert len(seen_train_prompts) == 12
+    for prompt in seen_train_prompts:
+        assert not any(ht in prompt for ht in holdout_texts)
+
+
+@requires_torch
+def test_train_step_uses_per_token_logprobs_when_available(ch07_oracle_lm):
+    """Real LoRAPolicy exposes token_logprobs so train_step executes
+    DeepSeekMath's per-token objective rather than the 1D sequence shortcut."""
+    import torch
+
+    from src.part_2_methods.ch07_grpo import train_json
+    from src.part_2_methods.ch07_grpo.policy import LoRAPolicy
+
+    policy = LoRAPolicy(ch07_oracle_lm.model, ch07_oracle_lm.tokenizer)
+    row = dataset.make_dataset(1)[0]
+    texts = [json.dumps(row["target"]), "not json at all"]
+    prompt_ids = torch.tensor([[1, 2, 3], [1, 2, 3]])
+    gen_ids = torch.tensor([[4, 5, 6], [4, 5, ch07_oracle_lm.pad_id]])
+    policy.sample_group = lambda prompt, n, **kw: (texts, prompt_ids, gen_ids)
+
+    optimizer = torch.optim.SGD(policy.trainable_parameters(), lr=0.01)
+    record = train_json.train_step(policy, row, 2, optimizer)
+    assert record["skipped"] is False
+    assert record["gnorm"] > 0
+    # Adapter differs from flat reference, so total loss is strictly positive
+    # (the per-token KL term) even with mu = 1.
+    assert record["loss"] > 0
 
 
 @requires_torch

@@ -156,11 +156,17 @@ class LoRAPolicy:
         """
         encoded = self.tokenizer([prompt_text] * n, return_tensors="pt",
                                  padding=True).to(self.device)
-        out = self.model.generate(
-            **encoded, max_new_tokens=max_new_tokens, do_sample=True,
-            temperature=temperature, top_p=top_p,
-            pad_token_id=self.tokenizer.pad_token_id,
-        )
+        was_training = self.model.training
+        self.model.eval()
+        try:
+            out = self.model.generate(
+                **encoded, max_new_tokens=max_new_tokens, do_sample=True,
+                temperature=temperature, top_p=top_p,
+                pad_token_id=self.tokenizer.pad_token_id,
+            )
+        finally:
+            if was_training:
+                self.model.train()
         gen_ids = out[:, encoded["input_ids"].shape[1]:]
         texts = self.tokenizer.batch_decode(gen_ids, skip_special_tokens=True)
         return texts, encoded["input_ids"], gen_ids
@@ -169,8 +175,15 @@ class LoRAPolicy:
     # Scoring
     # ------------------------------------------------------------------
 
-    def sequence_logprob(self, prompt_ids, gen_ids, use_adapter=True):
-        """Mean per-token log-probability of ``gen_ids``, one value per row.
+    def token_logprobs(self, prompt_ids, gen_ids, use_adapter=True,
+                       attention_mask=None):
+        """Per-token log-probabilities of ``gen_ids`` and their validity mask.
+
+        Returns ``(token_logp, mask)``, each of shape ``(B, T_gen)``. Feeding
+        these directly into :func:`grpo.grpo_loss` implements DeepSeekMath
+        Eq. (3)--(4) verbatim: both the clipped importance ratio and Schulman's
+        unbiased k3 KL estimator are evaluated at each token before averaging
+        over the sequence.
 
         ``use_adapter=False`` scores under the frozen reference policy by
         disabling the adapters -- the free reference model of the module
@@ -184,30 +197,33 @@ class LoRAPolicy:
         silent -- the run trains, the numbers look plausible, and every
         log-probability is attributed to the wrong token.
 
-        **Mean, not sum.** Dividing by the token count is what the chapter's
-        note on the short-response bias is about: averaging within a sample
-        means each token of a long completion contributes less to the loss
-        than each token of a short one, which teaches the model to answer in
-        as few tokens as possible. That is fine here -- the target output is a
-        one-line JSON object and brevity is a virtue -- and it is exactly the
-        bias DAPO's token-level aggregation corrects for long chain-of-thought.
-        Sum instead of mean if your task rewards length.
+        When ``prompt_ids`` contains left-padding (e.g. a multi-prompt batch
+        with different prompt lengths) or an explicit ``attention_mask`` is
+        given, the mask is forwarded to the model so generated tokens do not
+        attend to prompt padding.
         """
         full = torch.cat([prompt_ids, gen_ids], dim=1)
+        pad_id = self.tokenizer.pad_token_id
+        if attention_mask is None and pad_id is not None:
+            if (prompt_ids == pad_id).any().item():
+                attention_mask = (full != pad_id).long()
+
         # Explicit rather than ambient, and covering the whole computation
         # rather than the forward pass alone: the sampling that produced these
         # ids runs under no_grad, and a caller who scores inside that block
         # would otherwise get a detached tensor and a loss that trains
-        # nothing. The gather and the mean are as much a part of the graph as
+        # nothing. The gather and the mask are as much a part of the graph as
         # the model call is, so narrowing this to the forward would build a
         # graph and then drop it -- the cost of the guard without the guard.
         grad_mode = torch.enable_grad() if use_adapter else torch.no_grad()
         with grad_mode:
+            kwargs = ({} if attention_mask is None
+                      else {"attention_mask": attention_mask})
             if use_adapter:
-                logits = self.model(full).logits
+                logits = self.model(full, **kwargs).logits
             else:
                 with self.model.disable_adapter():
-                    logits = self.model(full).logits
+                    logits = self.model(full, **kwargs).logits
 
             logits = logits[:, prompt_ids.shape[1] - 1:-1, :]
             logp = torch.log_softmax(logits.float(), dim=-1)
@@ -216,9 +232,37 @@ class LoRAPolicy:
             # Padding is not part of the policy's output, so it is not scored.
             # Note that pad_token is eos_token on this model, so the
             # terminating EOS is masked out along with the padding after it --
-            # a simplification that costs one token's log-probability per
-            # sequence and keeps the mask a one-liner.
-            mask = (gen_ids != self.tokenizer.pad_token_id).float()
+            # a simplification that drops the stop-token gradient and keeps
+            # the mask a one-liner.
+            mask = (gen_ids != pad_id).float()
+            return token_logp, mask
+
+    def sequence_logprob(self, prompt_ids, gen_ids, use_adapter=True,
+                         attention_mask=None):
+        """Mean per-token log-probability of ``gen_ids``, one value per row.
+
+        Delegates to :meth:`token_logprobs` and averages across valid tokens.
+
+        **Mean over tokens (sample-level normalization).** Dividing each
+        sequence's loss by its token count ``|o_i|`` matches DeepSeekMath
+        Eq. (3) and carries a sign-dependent length bias (Dr. GRPO, Liu et al.,
+        2025; DAPO, Yu et al., 2025): for *positive* advantages each token of a
+        shorter completion receives a larger update (favoring concise correct
+        answers), whereas for *negative* advantages longer completions are
+        penalized less per token (which can inflate incorrect chain-of-thought
+        length). For long reasoning tasks, DAPO fixes this by aggregating
+        per-token losses from :meth:`token_logprobs` divided by total tokens
+        ``sum_i |o_i|`` (or a fixed constant in Dr. GRPO) -- do *not* simply
+        replace mean with sum here before calling ``exp(...)`` in a 1D
+        sequence-level loss, as exponentiating summed log-ratios explodes with
+        sequence length.
+        """
+        grad_mode = torch.enable_grad() if use_adapter else torch.no_grad()
+        with grad_mode:
+            token_logp, mask = self.token_logprobs(
+                prompt_ids, gen_ids, use_adapter=use_adapter,
+                attention_mask=attention_mask,
+            )
             return ((token_logp * mask).sum(dim=1)
                     / mask.sum(dim=1).clamp(min=1))
 

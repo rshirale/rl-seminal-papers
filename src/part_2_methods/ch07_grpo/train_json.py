@@ -100,9 +100,13 @@ def train_step(policy, row, group_size, optimizer, clip_eps=CLIP_EPS,
     the behavior policy that drew the samples *is* the current policy, and the
     ratio is exactly 1. Keeping the term rather than dropping it is what lets a
     reader raise the number of updates per group without rewriting the
-    objective, and it is why the loss prints as 0.000 while the gradient is
-    large. This is the single most confusing thing in the run; see ``grpo.py``.
+    objective, and it is why the policy-gradient surrogate sits at 0.000 while
+    the gradient is large (total loss is only the small positive KL penalty
+    after step 0). This is the single most confusing thing in the run; see
+    ``grpo.py``.
     """
+    if group_size < 2:
+        raise ValueError("group_size must be at least 2")
     prompt = format_prompt(row)
 
     # 1. Sample a group of candidates from the current policy.
@@ -123,14 +127,25 @@ def train_step(policy, row, group_size, optimizer, clip_eps=CLIP_EPS,
         return {"reward": rewards.mean().item(), "rewards": scores,
                 "loss": None, "gnorm": None, "skipped": True}
 
-    # 3. Log-probs under the current policy and the frozen reference.
-    logp = policy.sequence_logprob(prompt_ids, gen_ids, use_adapter=True)
-    ref_logp = policy.sequence_logprob(prompt_ids, gen_ids, use_adapter=False)
+    # 3. Log-probs under the current policy and the frozen reference. Use
+    # per-token log-probabilities when the policy exposes them (DeepSeekMath
+    # Eq. 3--4: per-token ratio and unbiased per-token Schulman k3 KL), and
+    # fall back to 1D sequence log-probs for minimal stub policies.
+    if hasattr(policy, "token_logprobs"):
+        logp, mask = policy.token_logprobs(prompt_ids, gen_ids,
+                                           use_adapter=True)
+        ref_logp, _ = policy.token_logprobs(prompt_ids, gen_ids,
+                                            use_adapter=False)
+    else:
+        logp = policy.sequence_logprob(prompt_ids, gen_ids, use_adapter=True)
+        ref_logp = policy.sequence_logprob(prompt_ids, gen_ids,
+                                           use_adapter=False)
+        mask = None
     old_logp = logp.detach()
 
     # 4. GRPO objective and update.
     loss = grpo_loss(logp, old_logp, ref_logp, rewards, group_size,
-                     clip_eps=clip_eps, kl_beta=kl_beta)
+                     clip_eps=clip_eps, kl_beta=kl_beta, mask=mask)
     optimizer.zero_grad()
     loss.backward()
     gnorm = torch.nn.utils.clip_grad_norm_(policy.trainable_parameters(),
@@ -175,10 +190,18 @@ def main(seed=SEED, steps=STEPS, group_size=GROUP_SIZE, lr=LEARNING_RATE,
     # The chapter's run evaluates on the first rows, which the loop also
     # trains on -- the completions are sampled fresh, so it measures the
     # policy rather than recall, but it is not a generalization check.
-    # `eval_holdout` evaluates on the tail instead, which a 40-step run over a
-    # 64-row dataset never reaches. Use it when the question is whether the
-    # behavior transferred rather than whether it appeared.
-    eval_slice = data[-eval_rows:] if eval_holdout else data[:eval_rows]
+    # `eval_holdout` reserves the tail strictly for evaluation so training
+    # never wraps into it even when `steps > dataset_size - eval_rows`.
+    if eval_holdout:
+        if eval_rows <= 0 or eval_rows >= len(data):
+            raise ValueError(
+                f"eval_holdout requires 0 < eval_rows < dataset_size "
+                f"(got eval_rows={eval_rows}, dataset_size={len(data)})")
+        train_data = data[:-eval_rows]
+        eval_slice = data[-eval_rows:]
+    else:
+        train_data = data
+        eval_slice = data[:eval_rows]
 
     # Measure before training, so the number after training means something.
     baseline = policy.compliance(eval_slice, n_each=eval_samples,
@@ -193,7 +216,7 @@ def main(seed=SEED, steps=STEPS, group_size=GROUP_SIZE, lr=LEARNING_RATE,
     started = time.time()
     for step in range(steps):
         record = train_step(
-            policy, data[step % len(data)], group_size, optimizer,
+            policy, train_data[step % len(train_data)], group_size, optimizer,
             clip_eps=clip_eps, kl_beta=kl_beta,
             max_new_tokens=max_new_tokens, temperature=temperature)
         record["step"] = step
