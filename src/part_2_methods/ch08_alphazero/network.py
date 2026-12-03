@@ -1,8 +1,9 @@
 """The unified AlphaZero network, sized for a board a laptop can train on.
 
 The published AlphaGo Zero / AlphaZero architecture -- printed in
-``alphago.py`` as the contrast -- is a 19-block, 256-channel residual tower
-with 22,837,864 parameters (AlphaGo Zero trained its networks on 64 GPU
+``alphago.py`` as the contrast -- is a 19-block, 256-channel residual tower.
+Instantiated at that shape it has 22,837,864 parameters; the papers never
+state a count, so that figure is measured here, not quoted (AlphaGo Zero trained its networks on 64 GPU
 workers, while AlphaZero scaled self-play to 5,000 first-generation TPUs and
 64 second-generation TPUs for training). The architecture here keeps the same
 shared-trunk, dual-head shape while scaling the capacity down for a 6x6 board:

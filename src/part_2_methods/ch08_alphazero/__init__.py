@@ -3,7 +3,7 @@
 AlphaGo (Silver et al., 2016) put a neural network inside a tree search:
 a policy network to say which moves are worth looking at, a value network to
 say how a position is going, and Monte Carlo tree search to spend its budget
-where those two agree. AlphaZero (Silver et al., 2018) then removed almost
+where those two agree. AlphaZero (Silver et al., 2017) then removed almost
 everything specific to that design -- the human games, the hand-built
 features, the rollouts, the second network -- and got a stronger player out of
 what was left.

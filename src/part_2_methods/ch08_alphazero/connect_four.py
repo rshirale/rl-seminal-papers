@@ -109,7 +109,8 @@ class ConnectFour(Game):
     def symmetries(self, board, pi):
         # Mirroring the columns leaves Connect Four unchanged, which doubles
         # every training example for free. This is AlphaGo's eight-fold board
-        # symmetry trick, on a board that only has two.
+        # symmetry trick, on a board that only has two. AlphaZero itself did
+        # not augment; see selfplay.play_batch.
         return [(board, pi), (board[:, ::-1].copy(), pi[::-1].copy())]
 
     def solved_value(self):

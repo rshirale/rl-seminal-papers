@@ -16,6 +16,13 @@ the paper, because a Go-only system never has to say what a game *is*.
 Positions are always canonical: the side to move is +1 and its opponent is -1,
 so the agent never needs to know whose turn it is. ``apply_move`` negates the
 board on the way out, which removes an entire category of sign bug.
+
+This interface is also exactly what MuZero (Schrittwieser et al., 2020) takes
+away. Its Appendix A names the three places AlphaZero's search consults the
+rules -- state transitions, the legal actions at each node, and episode
+termination -- which here are ``apply_move``, ``legal_moves`` and
+``outcome``. MuZero replaces all three inside the tree with a learned model,
+masking legal actions only at the root.
 """
 
 from abc import ABC, abstractmethod
@@ -85,8 +92,10 @@ class Game(ABC):
     def symmetries(self, board, pi):
         """Equivalent (position, policy) pairs, used to multiply training data.
 
-        AlphaGo exploited the eight reflections and rotations of the Go board.
-        Most games have fewer; the default is to claim none.
+        AlphaGo and AlphaGo Zero exploited the eight reflections and rotations
+        of the Go board. AlphaZero deliberately did not, since chess and shogi
+        are asymmetric; ``play_batch(augment=False)`` reproduces that. Most
+        games have fewer symmetries; the default is to claim none.
         """
         return [(board, pi)]
 

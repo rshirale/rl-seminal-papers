@@ -119,8 +119,9 @@ class Othello(Game):
     def symmetries(self, board, pi):
         """Othello's board has the eight symmetries of the square.
 
-        This is the same trick AlphaGo used on the Go board, and it is worth
-        eight times the training data for the cost of a few transposes. The
+        This is the same trick AlphaGo and AlphaGo Zero used on the Go board,
+        and it is worth eight times the training data for the cost of a few
+        transposes. AlphaZero dropped it; see selfplay.play_batch. The
         pass action sits outside the grid, so it is sliced off, the square part
         is rotated, and it is put back unchanged.
         """

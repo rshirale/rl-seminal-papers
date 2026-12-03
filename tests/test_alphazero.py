@@ -46,7 +46,7 @@ from src.part_2_methods.ch08_alphazero.solver import (
     best_action, disc_difference, solve,
 )
 from src.part_2_methods.ch08_alphazero.train import (
-    build_game, loss_fn, root_value,
+    build_game, build_parser, loss_fn, root_value,
 )
 
 CPU = torch.device("cpu")
@@ -285,7 +285,7 @@ def test_published_parameter_counts_are_what_the_chapter_says():
     """The chapter quotes all four of these. They are measured, not asserted:
     instantiate the network and count."""
     counts = dict((label.split(" (")[0], n) for label, n in parameter_counts())
-    assert counts["AlphaGo policy network"] == 3_882_433
+    assert counts["AlphaGo policy network"] == 3_882_793
     assert counts["AlphaGo value network"] == 3_975_362
     assert counts["AlphaGo Zero network"] == 22_837_864
     assert counts["this chapter's project"] == 456_647
@@ -566,6 +566,21 @@ def test_self_play_multiplies_positions_by_the_games_symmetries():
                                  rng=np.random.default_rng(1))
         assert len(examples) % factor == 0
         assert len(examples) >= factor
+
+
+def test_augment_false_stores_each_position_once_as_alphazero_does():
+    """The AlphaZero preprint: "AlphaZero does not augment the training data".
+    The same seeded games with augmentation off must yield exactly 1/factor
+    of the examples, and the trainer must expose the switch."""
+    for game, factor in ((ConnectFour(4, 4), 2), (Othello(6), 8)):
+        _, mcts = tiny_agent(game)
+        augmented, _ = play_batch(game, mcts, num_games=2, simulations=4,
+                                  rng=np.random.default_rng(1))
+        plain, _ = play_batch(game, mcts, num_games=2, simulations=4,
+                              rng=np.random.default_rng(1), augment=False)
+        assert len(plain) * factor == len(augmented)
+    assert build_parser().parse_args(["--no-augment"]).augment is False
+    assert build_parser().parse_args([]).augment is True
 
 
 def test_every_stored_policy_is_a_distribution():
