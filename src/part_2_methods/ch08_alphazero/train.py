@@ -18,7 +18,7 @@ agent on a second domain with nothing else changed.
 
 There is deliberately no arena gate. AlphaGo Zero (2017) kept a champion
 network and promoted a challenger only on a 55% win rate; the generalized
-AlphaZero (2018) removed that evaluation step entirely and continuously
+AlphaZero (2017, arXiv:1712.01815) removed that evaluation step entirely and continuously
 updated one network, which is what happens here. On much longer runs against
 harder games, a gate is worth adding back to prevent regression.
 """
@@ -76,10 +76,15 @@ def loss_fn(policy_logits, value_pred, target_policy, target_value):
     same residual trunk, which is what makes one network cheaper than AlphaGo's
     two rather than merely tidier.
 
-    The paper's objective also carries an L2 weight penalty, ``c ||theta||^2``.
-    Here that term is supplied by ``torch.optim.Adam(..., weight_decay=1e-4)``
-    rather than added explicitly inside ``loss_fn`` (Silver and colleagues used
-    SGD with momentum instead of Adam).
+    The paper's objective also carries an L2 weight penalty, ``c ||theta||^2``,
+    with c = 1e-4. Here a penalty of that kind comes from the optimizer
+    instead of from ``loss_fn``, and it is not numerically the paper's term.
+    ``torch.optim.Adam(..., weight_decay=wd)`` adds ``wd * theta`` to the
+    gradient, which is the gradient of ``(wd / 2) ||theta||^2`` -- so the
+    default 1e-4 corresponds to c = 5e-5, and matching the paper's c would
+    take ``--weight-decay 2e-4``. Adam then rescales that gradient per
+    parameter, so even a matched constant does not regularise the way it
+    would under the SGD with momentum Silver and colleagues used.
     """
     value_loss = F.mse_loss(value_pred, target_value)
     policy_loss = -(target_policy
@@ -144,6 +149,9 @@ def build_parser():
     parser.add_argument("--train-steps", type=int, default=200)
     parser.add_argument("--lr", type=float, default=2e-3)
     parser.add_argument("--weight-decay", type=float, default=1e-4)
+    parser.add_argument("--no-augment", dest="augment", action="store_false",
+                        help="train without symmetry augmentation, as the "
+                             "AlphaZero paper does")
     parser.add_argument("--eval-every", type=int, default=2)
     parser.add_argument("--eval-games", type=int, default=40)
     parser.add_argument("--device", default="auto")
@@ -189,7 +197,8 @@ def main(argv=None):
 
         t0 = time.time()
         examples, results = play_batch(
-            game, mcts, args.games_per_iteration, args.simulations, rng=rng)
+            game, mcts, args.games_per_iteration, args.simulations, rng=rng,
+            augment=args.augment)
         buffer.extend(examples)
         selfplay_time = time.time() - t0
 

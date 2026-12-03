@@ -32,13 +32,22 @@ class Example:
 
 
 def play_batch(game, mcts, num_games, simulations, temperature_moves=8,
-               rng=None, max_plies=None):
+               rng=None, max_plies=None, augment=True):
     """Play num_games in lockstep and return (examples, results).
 
     Every position is stored with the visit-count distribution the search
     produced -- the policy target, which is better than the raw network
     because the search improved on it -- and once the game ends each position
     is labelled with the result as seen by whoever was to move there.
+
+    ``augment`` multiplies each stored position by the board's symmetries.
+    That is an AlphaGo / AlphaGo Zero technique, not an AlphaZero one: Silver
+    and colleagues (2017, arXiv:1712.01815) state that "AlphaZero does not
+    augment the training data", because chess and shogi are asymmetric. It is
+    kept on by default here because both of this chapter's boards *are*
+    symmetric and the reproduced runs in the README used it. Pass
+    ``augment=False`` (``--no-augment`` on the trainer) for the paper's
+    setting.
     """
     rng = rng or np.random.default_rng()
     max_plies = max_plies or (2 * game.board_shape[0] * game.board_shape[1] + 2)
@@ -103,7 +112,9 @@ def play_batch(game, mcts, num_games, simulations, temperature_moves=8,
         for offset, example in enumerate(reversed(history)):
             example.player_value = -final if offset % 2 == 0 else final
         for example in history:
-            for board, policy in game.symmetries(example.board, example.policy):
+            variants = (game.symmetries(example.board, example.policy)
+                        if augment else [(example.board, example.policy)])
+            for board, policy in variants:
                 examples.append((game.encode(board), policy,
                                  np.float32(example.player_value)))
     return examples, finished
@@ -113,6 +124,9 @@ def _choose(policy, ply, temperature_moves, rng):
     if ply < temperature_moves:
         # Early moves are sampled, so the fleet explores different openings
         # instead of grinding the same line a few hundred times. This is
-        # AlphaZero's temperature schedule, at its two extreme settings.
+        # AlphaGo Zero's schedule -- temperature 1 for the first 30 moves,
+        # then greedy -- scaled down to a 36-cell board. The AlphaZero
+        # preprint instead selects moves "in proportion to the root visit
+        # count" for the whole game.
         return int(rng.choice(len(policy), p=policy))
     return int(np.argmax(policy))

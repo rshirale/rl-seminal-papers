@@ -38,7 +38,8 @@ class PolicyNetwork(nn.Module):
     mask can be applied before any probability mass is spent.
     """
 
-    def __init__(self, num_input_channels=48, filters=192, hidden_layers=11):
+    def __init__(self, num_input_channels=48, filters=192, hidden_layers=11,
+                 board_size=19):
         super().__init__()
         # The first layer uses a larger 5x5 kernel.
         self.conv1 = nn.Conv2d(num_input_channels, filters,
@@ -48,8 +49,12 @@ class PolicyNetwork(nn.Module):
             nn.Conv2d(filters, filters, kernel_size=3, padding=1)
             for _ in range(hidden_layers)
         ])
-        # The final layer outputs one channel for the 19x19 board.
-        self.policy_head = nn.Conv2d(filters, 1, kernel_size=1)
+        # The final layer outputs one channel for the 19x19 board. The paper
+        # gives it "a different bias for each position", so the convolution's
+        # single shared bias is replaced by one per intersection -- the only
+        # weights in the network that are not shared across the board.
+        self.policy_head = nn.Conv2d(filters, 1, kernel_size=1, bias=False)
+        self.position_bias = nn.Parameter(torch.zeros(board_size * board_size))
 
     def forward(self, x):
         x = F.relu(self.conv1(x))
@@ -57,7 +62,7 @@ class PolicyNetwork(nn.Module):
             x = F.relu(layer(x))
         x = self.policy_head(x)
         # Flatten the 19x19 output into a vector of 361 logits.
-        x = x.view(x.size(0), -1)
+        x = x.view(x.size(0), -1) + self.position_bias
         return F.softmax(x, dim=1)
 
 
@@ -131,6 +136,11 @@ class PublishedAlphaZeroNet(nn.Module):
     It carries roughly fifty times the project's parameters, which is the
     contrast the chapter draws: the algorithm a laptop runs is the published
     one, and the difference is budget rather than kind.
+
+    The papers give the shape, not a parameter count, so ``parameter_counts``
+    measures one. Its 22,837,864 includes 9,987 convolution biases that the
+    batch norm after every convolution makes redundant; without them the
+    tower is 22,827,877.
     """
 
     def __init__(self, input_channels=17, board_size=19, num_actions=362,

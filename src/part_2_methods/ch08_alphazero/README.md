@@ -1,6 +1,6 @@
 # Chapter 8: AlphaGo and AlphaZero
 
-This directory contains the Python implementations for Chapter 8 of **"Reinforcement Learning: The Foundational Ideas"**. It covers Silver et al. (2016), *Mastering the game of Go with deep neural networks and tree search*, and Silver et al. (2018), *A general reinforcement learning algorithm that masters chess, shogi and Go through self-play*. The runnable experiment trains an AlphaZero agent from random weights, by self-play, on a board whose correct answer is a matter of published record.
+This directory contains the Python implementations for Chapter 8 of **"Reinforcement Learning: The Foundational Ideas"**. It covers Silver et al. (2016), *Mastering the game of Go with deep neural networks and tree search*, and Silver et al. (2017), *Mastering Chess and Shogi by Self-Play with a General Reinforcement Learning Algorithm* (arXiv:1712.01815) — see [References](#references). The runnable experiment trains an AlphaZero agent from random weights, by self-play, on a board whose correct answer is a matter of published record.
 
 Chapters 3 through 7 all learned control from an environment that hands back a reward. This chapter does something different: it learns to *search*. AlphaGo's move is not chosen by a policy network — it is chosen by a tree search that the networks make affordable. The policy network says which handful of the 250 legal moves are worth looking at, the value network says how a position is going without playing it out, and Monte Carlo tree search spends its budget where those two agree. Neither network plays Go. Together they turn an intractable search into a tractable one.
 
@@ -52,7 +52,7 @@ Three of the five targets below (`run-ch8-sizes`, `run-ch8-solve`, `run-ch8-benc
 make run-ch8-sizes
 ```
 
-Instant. Instantiates all three published architectures and this project's, and counts their parameters. The published AlphaGo Zero tower is 22,837,864 parameters; the one that trains here in an hour is 456,647 — the same shared-trunk, dual-head design scaled down for a 6x6 board (fewer blocks, narrower trunk, wider 32-channel head projections with a 128-unit value layer, and 3 input planes), a factor of fifty smaller.
+Instant. Instantiates all three published architectures and this project's, and counts their parameters. The AlphaGo Zero tower, instantiated at its published shape, is 22,837,864 parameters (the papers give the shape, not a count, and 9,987 of those are convolution biases that batch norm makes redundant); the one that trains here in an hour is 456,647 — the same shared-trunk, dual-head design scaled down for a 6x6 board (fewer blocks, narrower trunk, wider 32-channel head projections with a 128-unit value layer, and 3 input planes), a factor of fifty smaller.
 
 **Reprove the small boards exactly:**
 
@@ -108,6 +108,7 @@ Any training run can be shortened with `EXTRA="--budget-seconds 900"`, and every
 | `--games-per-iteration` | 192 | Fleet size. Larger fleets use the accelerator better but update the network less often |
 | `--simulations` | 50 | Search depth per move. Better policy targets, linearly more time |
 | `--channels` / `--blocks` | 64 / 4 | Network capacity. The published tower is 256 / 19 |
+| `--no-augment` | off | Drop symmetry augmentation, as the AlphaZero paper does. Less data per game |
 | `--budget-seconds` | 3600 | When to stop |
 | `--device` | auto | `cpu`, `mps` or `cuda` |
 
@@ -142,7 +143,10 @@ budget. Read it in this order:
 **Total loss falls monotonically**, 2.230 to 1.612, without a single bounce.
 Value loss does *not* — it drops sharply in the first iteration and then wanders
 between 0.346 and 0.365, which is what a value head looks like while the
-distribution it is fitting keeps moving underneath it.
+distribution it is fitting keeps moving underneath it. ELF OpenGo saw the same
+at full scale: after an early dip, its value loss "recovers and stays constant
+throughout the training", which the authors read as the replay buffer always
+having something new to teach.
 
 **The agent stops losing to a random player after iteration 2** — 39/0/1, then
 40/0/0, 39/1/0, 40/0/0, 40/0/0 — and climbs from 0.762 to 0.925 against depth-3
@@ -194,9 +198,13 @@ measured by "the loss went down" would have looked finished at iteration 11.
 
 - **Child boards are lazy and trees are reused.** Expanding a node creates one child per legal move, but a search visits only a few, so children store the move that makes them and compute the board on first visit. And once a move is played, the subtree beneath it already carries visit statistics, so it becomes the next root instead of being rebuilt. Dirichlet noise is applied to the root only, and only once per search, so reuse cannot compound it.
 
-- **There is no arena gate, and that is historically accurate.** AlphaGo Zero (2017) kept a champion network and required a 55% win rate to promote a challenger. The generalized AlphaZero (2018) removed the evaluation step entirely and continuously updated one network, which is what happens here. If you extend this to much longer runs on harder games, a gate is worth adding back to prevent regression.
+- **There is no arena gate, and that is historically accurate.** AlphaGo Zero (2017) kept a champion network and required a 55% win rate to promote a challenger. The generalized AlphaZero (2017) removed the evaluation step entirely and continuously updated one network, which is what happens here. If you extend this to much longer runs on harder games, a gate is worth adding back to prevent regression.
 
-- **`network.py`'s `AlphaZeroNet` and the `PublishedAlphaZeroNet` in `alphago.py` share the same trunk-and-two-heads design at different budgets.** 19 blocks by 256 channels (with 2/1-channel head projections, 256-unit value layer, and 17 Go input planes) gives 22,837,864 parameters; 4 blocks by 64 channels (with 32-channel head projections, 128-unit value layer, and 3 input planes) gives 456,647. The contrast is the chapter's argument: what a laptop cannot afford is the scale, not the algorithm.
+- **Three settings here follow AlphaGo Zero rather than AlphaZero, and they are labelled where they live.** *Symmetry augmentation:* `play_batch` multiplies each position by the board's symmetries, but the AlphaZero preprint states that "AlphaZero does not augment the training data and does not transform the board position during MCTS", because chess and shogi are asymmetric. Augmentation stays on by default because both boards here are symmetric and the run above used it; `--no-augment` gives the paper's setting. *Move sampling:* self-play samples the first 8 plies and then plays greedily, which is AlphaGo Zero's "τ = 1 for the first 30 moves" scaled down; the AlphaZero preprint samples in proportion to visit counts for the whole game. *c_puct = 1.5:* neither DeepMind paper gives a value, so this one comes from ELF OpenGo's sweep.
+
+- **`--weight-decay` is not the paper's `c`.** The papers add `c‖θ‖²` to the loss, with `c = 10⁻⁴`. PyTorch's `Adam(weight_decay=λ)` adds `λθ` to the gradient, which is the gradient of `(λ/2)‖θ‖²`, so the default `1e-4` corresponds to `c = 5·10⁻⁵` and `--weight-decay 2e-4` matches the constant. Even then, Adam rescales that term per parameter, so it does not regularise the way it would under the SGD with momentum the papers used.
+
+- **`network.py`'s `AlphaZeroNet` and the `PublishedAlphaZeroNet` in `alphago.py` share the same trunk-and-two-heads design at different budgets.** 19 blocks by 256 channels (with 2/1-channel head projections, 256-unit value layer, and 17 Go input planes) gives 22,837,864 parameters as instantiated here — a measured figure, since neither paper states one; 4 blocks by 64 channels (with 32-channel head projections, 128-unit value layer, and 3 input planes) gives 456,647. The contrast is the chapter's argument: what a laptop cannot afford is the scale, not the algorithm.
 
 - **The notebook's code cells are these modules, byte for byte.** Every earlier chapter's notebook re-implements its algorithm inline, and every one of them has drifted from its modules at least once. This one inlines the files instead, with only their relative imports and their `if __name__ == "__main__":` guards removed, and `tests/test_ch08_notebook.py` compares them character for character. The guards go because a Jupyter kernel runs every cell as `__main__`: left in, they made "Run all" stop at the solver cell, whose `main()` parsed the kernel's own `-f` argument. There is no "the notebook is a simplified version" escape hatch.
 
@@ -221,3 +229,12 @@ measured by "the loss went down" would have looked finished at iteration 11.
 - **`make run-ch8-benchmark` reports "batching wins back 1x".** Expected on CPU: a single 19x19 forward pass already saturates every core, so there is nothing for a batch to reclaim. Pass `--device mps` or `--device cuda` to see the real number, which is what the project's batched self-play depends on.
 
 - **The notebook parity test fails after I edited a module.** That is the test working. The notebook cell is generated from the module, so edit the module and regenerate the cell rather than editing the notebook in place; the failure message names the file.
+
+## References
+
+- Silver, D., Huang, A., Maddison, C. J., et al. (2016). Mastering the game of Go with deep neural networks and tree search. *Nature*, 529(7587), 484–489. https://doi.org/10.1038/nature16961 — AlphaGo: `alphago.py`, `benchmark.py`.
+- Silver, D., Schrittwieser, J., Simonyan, K., et al. (2017). Mastering the game of Go without human knowledge. *Nature*, 550(7676), 354–359. https://doi.org/10.1038/nature24270 — AlphaGo Zero: the merged residual tower, the 55% gate, tree reuse, the 30-move temperature schedule, symmetry augmentation.
+- Silver, D., Hubert, T., Schrittwieser, J., et al. (2017). Mastering Chess and Shogi by Self-Play with a General Reinforcement Learning Algorithm. arXiv:1712.01815. https://arxiv.org/abs/1712.01815 — AlphaZero: no gate, expected-outcome value targets, Dirichlet α scaled per game, no augmentation.
+- Tian, Y., Ma, J., Gong, Q., et al. (2019). ELF OpenGo: An Analysis and Open Reimplementation of AlphaZero. *ICML 2019*, PMLR 97. arXiv:1902.04522. https://arxiv.org/abs/1902.04522 — `c_puct = 1.5`, value-loss behaviour, cross-game batched inference.
+- Schrittwieser, J., Antonoglou, I., Hubert, T., et al. (2020). Mastering Atari, Go, chess and shogi by planning with a learned model. *Nature*, 588(7839), 604–609. https://doi.org/10.1038/s41586-020-03051-4 — MuZero: what replaces `Game` when the rules are learned (see `game.py`).
+- van den Herik, H. J., Uiterwijk, J. W. H. M., & van Rijswijck, J. (2002). Games solved: Now and in the future. *Artificial Intelligence*, 134(1–2), 277–311. — the solved values in `connect_four.py` and `othello.py`.

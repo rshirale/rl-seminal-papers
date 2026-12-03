@@ -84,6 +84,8 @@ def select_child(node, c_puct):
 class BatchedMCTS:
     def __init__(self, game, net, device, c_puct=1.5,
                  dirichlet_alpha=0.6, dirichlet_weight=0.25):
+        # AlphaGo Zero and AlphaZero never state c_puct. 1.5 is ELF OpenGo's
+        # value (Tian et al., 2019), the best of those it swept.
         # AlphaZero scaled Dirichlet alpha inversely with typical legal moves
         # (0.3 chess, 0.15 shogi, 0.03 Go). 6x6 Connect Four (<=6 moves) and
         # 6x6 Othello (~4-10 moves) share similar branching factors, so 0.6
