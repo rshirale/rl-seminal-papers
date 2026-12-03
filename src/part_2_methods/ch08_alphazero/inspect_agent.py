@@ -67,7 +67,9 @@ def play(game, mcts, simulations):
     human_turn = True
     while game.outcome(board) is None:
         print()
-        print(game.render(board))
+        # Keep absolute piece glyphs (X = you, O = agent) across turns even
+        # though `board` is canonical for whoever moves next.
+        print(game.render(board if human_turn else -board))
         legal = np.nonzero(game.legal_moves(board))[0].tolist()
         if human_turn:
             print(f"legal moves: {legal}")
@@ -87,7 +89,7 @@ def play(game, mcts, simulations):
         human_turn = not human_turn
 
     print()
-    print(game.render(board))
+    print(game.render(board if human_turn else -board))
     result = game.outcome(board)
     # `result` belongs to the player to move now, who did not make the last
     # move -- so a negative result means whoever just moved won.

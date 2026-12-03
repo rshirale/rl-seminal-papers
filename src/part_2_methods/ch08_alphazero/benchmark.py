@@ -87,7 +87,7 @@ def measure(device_name="cpu", batch=256):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--device", default="cpu",
-                        help="cpu, cuda or mps (default: cpu, as published)")
+                        help="cpu, cuda or mps (default: cpu)")
     parser.add_argument("--batch", type=int, default=256)
     args = parser.parse_args(argv)
 

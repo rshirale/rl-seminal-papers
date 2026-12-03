@@ -1,6 +1,6 @@
 """Measuring whether self-play is actually producing a stronger player.
 
-Training loss falls whether or not the agent is learning anything useful, so
+A falling training loss does not prove the agent is getting stronger, so
 the loop needs an outside opinion. Three give it here, and they are not
 equally trustworthy -- which is the part worth reading.
 
@@ -40,7 +40,7 @@ def play_match(game, mcts, simulations, opponent, num_games, rng,
     # Ply parity decides whose turn it is; boards are always canonical.
     agent_to_move = agent_first
     ply = 0
-    max_plies = game.board_shape[0] * game.board_shape[1] + 2
+    max_plies = 2 * game.board_shape[0] * game.board_shape[1] + 2
 
     while live and ply < max_plies:
         if agent_to_move:
@@ -93,7 +93,7 @@ def mirror_match(game, mcts, simulations, num_games, rng, opening_plies=4):
     scores = [None] * num_games
     live = list(range(num_games))
     ply = 0
-    max_plies = game.board_shape[0] * game.board_shape[1] + 2
+    max_plies = 2 * game.board_shape[0] * game.board_shape[1] + 2
 
     while live and ply < max_plies:
         policies, _ = mcts.search([boards[i] for i in live], simulations,

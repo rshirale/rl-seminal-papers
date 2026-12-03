@@ -75,6 +75,11 @@ def loss_fn(policy_logits, value_pred, target_policy, target_value):
     having to run it. The two terms simply add, and both gradients reach the
     same residual trunk, which is what makes one network cheaper than AlphaGo's
     two rather than merely tidier.
+
+    The paper's objective also carries an L2 weight penalty, ``c ||theta||^2``.
+    Here that term is supplied by ``torch.optim.Adam(..., weight_decay=1e-4)``
+    rather than added explicitly inside ``loss_fn`` (Silver and colleagues used
+    SGD with momentum instead of Adam).
     """
     value_loss = F.mse_loss(value_pred, target_value)
     policy_loss = -(target_policy

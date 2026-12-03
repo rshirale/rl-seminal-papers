@@ -5,9 +5,9 @@ networks from Silver and colleagues (2016), and AlphaGo Zero's merged tower
 from Silver and colleagues (2017). They are here to be instantiated,
 measured and compared against the project's network, not to be trained.
 Training them honestly needs the 30 million position KGS corpus, 50 GPUs for a
-week for the value network alone, and in AlphaGo Zero's case thousands of
-TPUs. Pretending otherwise is the contradiction the chapter's project exists
-to avoid.
+week for AlphaGo's value network alone, 64 GPU workers for AlphaGo Zero's
+network training, and thousands of TPUs for AlphaZero's self-play. Pretending
+otherwise is the contradiction the chapter's project exists to avoid.
 
 What *is* runnable from them is ``benchmark.py``, which times ``PolicyNetwork``
 against a fast rollout policy and reproduces the millisecond-versus-microsecond
@@ -65,9 +65,13 @@ class ValueNetwork(nn.Module):
     """AlphaGo's value network: the same feature extractor, a scalar out.
 
     Identical in shape to the policy network up to the head, and trained with
-    mean squared error against the game's eventual outcome. The weights are
-    *not* shared -- that is the whole point of the contrast with
-    ``network.AlphaZeroNet``, which merges the two into one trunk.
+    mean squared error against the game's eventual outcome. In Silver and
+    colleagues (2016) the value network actually received 49 input planes --
+    the 48 policy features plus one binary plane indicating the colour to play
+    -- omitted here so both chapter listings share the same 48-plane input
+    signature. The weights are *not* shared -- that is the whole point of the
+    contrast with ``network.AlphaZeroNet``, which merges the two into one
+    trunk.
 
     Trained first on the same human corpus, it memorised: 0.19 mean squared
     error on the training set against 0.37 on held-out positions, because

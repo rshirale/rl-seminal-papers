@@ -6,7 +6,7 @@ Chapters 3 through 7 all learned control from an environment that hands back a r
 
 AlphaZero is what is left after you delete everything specific to that design. No human games, no hand-built features, no rollout policy, no second network — one residual tower with two heads, trained on nothing but its own play. It was stronger than AlphaGo within a day, and the same code with no changes learned chess and shogi.
 
-That second result is the one this directory is built around, because it is the one a laptop can demonstrate. The agent here plays 6x6 Connect Four and 6x6 Othello through a single interface, with one set of hyperparameters and not a line of the agent differing between them. And both boards are *solved*: van den Herik, Uiterwijk and van Rijswijck (2002) published their game-theoretic values, so the question "did it work" has an answer rather than a loss curve.
+That second result is the one this directory is built around, because it is the one a laptop can demonstrate. The agent here plays 6x6 Connect Four and 6x6 Othello through a single interface, with one set of hyperparameters and not a line of the agent differing between them (AlphaZero itself scaled one hyperparameter across games -- Dirichlet alpha inversely with typical legal moves -- while 6x6 Connect Four and 6x6 Othello have similar branching factors so a single 0.6 works for both). And both boards are *solved*: van den Herik, Uiterwijk and van Rijswijck (2002) published their game-theoretic values, so the question "did it work" has an answer rather than a loss curve.
 
 ## File Structure
 
@@ -52,7 +52,7 @@ Three of the five targets below (`run-ch8-sizes`, `run-ch8-solve`, `run-ch8-benc
 make run-ch8-sizes
 ```
 
-Instant. Instantiates all three published architectures and this project's, and counts their parameters. The published AlphaGo Zero tower is 22,837,864 parameters; the one that trains here in an hour is 456,647. Same architecture, two scale knobs, a factor of fifty.
+Instant. Instantiates all three published architectures and this project's, and counts their parameters. The published AlphaGo Zero tower is 22,837,864 parameters; the one that trains here in an hour is 456,647 — the same shared-trunk, dual-head design scaled down for a 6x6 board (fewer blocks, narrower trunk, wider 32-channel head projections with a 128-unit value layer, and 3 input planes), a factor of fifty smaller.
 
 **Reprove the small boards exactly:**
 
@@ -196,7 +196,7 @@ measured by "the loss went down" would have looked finished at iteration 11.
 
 - **There is no arena gate, and that is historically accurate.** AlphaGo Zero (2017) kept a champion network and required a 55% win rate to promote a challenger. The generalized AlphaZero (2018) removed the evaluation step entirely and continuously updated one network, which is what happens here. If you extend this to much longer runs on harder games, a gate is worth adding back to prevent regression.
 
-- **`network.py`'s `AlphaZeroNet` and the `PublishedAlphaZeroNet` in `alphago.py` are the same architecture at different budgets.** 19 blocks by 256 channels against 4 by 64; 22,837,864 parameters against 456,647. The naming is deliberate and the contrast is the chapter's argument: what a laptop cannot afford is the scale, not the algorithm.
+- **`network.py`'s `AlphaZeroNet` and the `PublishedAlphaZeroNet` in `alphago.py` share the same trunk-and-two-heads design at different budgets.** 19 blocks by 256 channels (with 2/1-channel head projections, 256-unit value layer, and 17 Go input planes) gives 22,837,864 parameters; 4 blocks by 64 channels (with 32-channel head projections, 128-unit value layer, and 3 input planes) gives 456,647. The contrast is the chapter's argument: what a laptop cannot afford is the scale, not the algorithm.
 
 - **The notebook's code cells are these modules, byte for byte.** Every earlier chapter's notebook re-implements its algorithm inline, and every one of them has drifted from its modules at least once. This one inlines the files instead, with only their relative imports and their `if __name__ == "__main__":` guards removed, and `tests/test_ch08_notebook.py` compares them character for character. The guards go because a Jupyter kernel runs every cell as `__main__`: left in, they made "Run all" stop at the solver cell, whose `main()` parsed the kernel's own `-f` argument. There is no "the notebook is a simplified version" escape hatch.
 

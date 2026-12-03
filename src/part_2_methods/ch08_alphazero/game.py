@@ -8,10 +8,10 @@ the interface is game rules; everything above it is the agent. Nothing in
 import this one, which is what lets the same agent play Connect Four and
 Othello without a line changing.
 
-The AlphaGo listings in ``alphago.py`` are the counterexample. They call
-``state.take_action()``, ``state.get_liberties()`` and ``rollout.simulate()``
-on an interface that is never written down anywhere in the paper, because a
-Go-only system never has to say what a game *is*.
+The AlphaGo pseudocode listings in the chapter are the counterexample. They
+call ``state.take_action()``, ``state.get_liberties()`` and
+``rollout.simulate()`` on an interface that is never written down anywhere in
+the paper, because a Go-only system never has to say what a game *is*.
 
 Positions are always canonical: the side to move is +1 and its opponent is -1,
 so the agent never needs to know whose turn it is. ``apply_move`` negates the

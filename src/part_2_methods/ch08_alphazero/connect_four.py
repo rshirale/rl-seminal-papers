@@ -1,12 +1,14 @@
 """Connect Four, on the standard board and on the smaller solved ones.
 
 Van den Herik, Uiterwijk and van Rijswijck (2002) catalogue the
-game-theoretic value of every small board: 4x4, 6x4, 4x5, 6x5, 4x6, 6x6 and
-4x7 are draws, and the standard 6x7 board is a first-player win. Those values
-are the ground truth this chapter checks a trained agent against, and they are
-why the project's default board is 6x6 rather than 6x7 -- on a drawn board an
-agent approaching perfect play draws against itself every time, which is a
-convergence signal a network cannot fake by learning to output zero.
+game-theoretic value of every small board (indexed here as rows x cols,
+whereas Tromp's published table writes width x height): 4x4, 6x4, 4x5, 6x5,
+6x6 and 4x7 are draws, 4x6 (6 wide x 4 high) is a second-player win, and the
+standard 6x7 board is a first-player win. Those values are the ground truth
+this chapter checks a trained agent against, and they are why the project's
+default board is 6x6 rather than 6x7 -- on a drawn board an agent approaching
+perfect play draws against itself every time, which is a convergence signal a
+network cannot fake by learning to output zero.
 """
 
 import numpy as np
@@ -26,7 +28,7 @@ CONNECT_FOUR_SOLVED_VALUES = {
     (6, 4): 0,
     (4, 5): 0,
     (6, 5): 0,
-    (4, 6): 0,
+    (4, 6): -1,
     (6, 6): 0,
     (4, 7): 0,
     (6, 7): 1,

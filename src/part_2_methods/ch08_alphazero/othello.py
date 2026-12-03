@@ -23,8 +23,8 @@ DIRECTIONS = [(-1, -1), (-1, 0), (-1, 1),
               (1, -1),  (1, 0),  (1, 1)]
 
 #: First-player value of the opening position, from van den Herik, Uiterwijk
-#: and van Rijswijck (2002), section 3.4. Second player wins at 6x6. Named for
-#: its game for the reason connect_four.py records.
+#: and van Rijswijck (2002), section 3.3. Second player wins at 6x6 (20-16).
+#: Named for its game for the reason connect_four.py records.
 OTHELLO_SOLVED_VALUES = {(6, 6): -1}
 
 

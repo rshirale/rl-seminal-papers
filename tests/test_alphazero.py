@@ -24,6 +24,8 @@ networks' parameter counts, and the fact that an untrained agent's
 ``mirror_draw_rate`` is a real measurement rather than a coin flip.
 """
 
+import math
+
 import numpy as np
 import pytest
 
@@ -204,6 +206,23 @@ def test_solver_matches_the_published_small_board_values():
         assert value == game.solved_value()
 
 
+def test_connect_four_solved_values_use_rows_by_cols_convention():
+    """6 wide x 4 tall (rows=4, cols=6) is a proven second-player win (-1),
+    while 4 wide x 6 tall (rows=6, cols=4) and 7 wide x 4 tall (rows=4, cols=7)
+    are draws (0)."""
+    assert ConnectFour(4, 6).solved_value() == -1
+    assert ConnectFour(6, 4).solved_value() == 0
+    assert ConnectFour(4, 7).solved_value() == 0
+    assert ConnectFour(6, 6).solved_value() == 0
+    assert ConnectFour(6, 7).solved_value() == 1
+
+
+@pytest.mark.slow
+def test_solver_reproves_6x4_draw():
+    game = ConnectFour(6, 4)
+    assert int(solve(game, game.initial_board(), table={})) == game.solved_value()
+
+
 def test_the_transposition_table_does_not_corrupt_the_answer():
     """A table that cached window-bounded values as exact would return wrong
     answers on later lookups, which is the one way an oracle can lie."""
@@ -303,6 +322,23 @@ def test_search_returns_a_distribution_over_legal_moves_only():
     policies, _ = mcts.search([board], simulations=16, add_noise=False)
     assert policies[0][0] == 0.0
     assert abs(policies[0].sum() - 1.0) < 1e-6
+
+
+def test_masked_softmax_ignores_large_illegal_logits():
+    """Large logits on illegal moves must not underflow legal moves into a
+    uniform fallback."""
+    game = ConnectFour(4, 4)
+    _, mcts = tiny_agent(game, channels=8)
+    board = game.initial_board()
+    for _ in range(4):
+        board = game.apply_move(board, 0)  # column 0 is full (illegal)
+    root = Node(board)
+    logits = np.array([100.0, 2.0, 0.0, 0.0], dtype=np.float32)
+    mcts._expand(root, logits)
+    assert 0 not in root.children
+    expected_p1 = math.exp(2.0) / (math.exp(2.0) + 2.0)
+    assert root.children[1].prior == pytest.approx(expected_p1, rel=1e-5)
+    assert root.children[1].prior > root.children[2].prior
 
 
 def test_the_cold_start_guard_keeps_the_first_simulation_prior_driven():
@@ -415,6 +451,88 @@ def test_self_play_labels_the_winner_positively():
     # A decisive game must contribute at least one winning and one losing label.
     if any(r != 0 for r in results):
         assert 1.0 in values and -1.0 in values
+
+
+def test_tree_reuse_materializes_unvisited_child_before_detaching(monkeypatch):
+    """If an unvisited child (whose ``_board`` is still None) is chosen as the
+    next root, materializing ``new_root.board(game)`` before clearing
+    ``new_root.parent`` prevents an AttributeError on the next ply."""
+    from src.part_2_methods.ch08_alphazero import selfplay
+
+    game = ConnectFour(4, 4)
+    _, mcts = tiny_agent(game)
+
+    # Force _choose to pick an unvisited child (0 visits, _board is None)
+    # whenever one exists; simulations=1 leaves 3 of 4 children unvisited.
+    real_search = mcts.search
+
+    def recording_search(boards, simulations, **kwargs):
+        policies, roots = real_search(boards, simulations, **kwargs)
+        for p, r in zip(policies, roots):
+            unvisited = [a for a, ch in r.children.items() if ch._board is None]
+            if unvisited:
+                p[:] = 0.0
+                p[unvisited[0]] = 1.0
+        return policies, roots
+
+    monkeypatch.setattr(mcts, "search", recording_search)
+    examples, results = selfplay.play_batch(
+        game, mcts, num_games=2, simulations=1, temperature_moves=0,
+        rng=np.random.default_rng(0), max_plies=4)
+    assert len(examples) > 0
+    assert len(results) == 2
+
+
+def test_inspect_agent_play_keeps_absolute_glyphs_across_turns(monkeypatch,
+                                                               capsys):
+    """Rendering canonical boards directly would swap X and O every ply;
+    human pieces must stay X and agent pieces O on both turns."""
+    from src.part_2_methods.ch08_alphazero import inspect_agent
+
+    game = ConnectFour(4, 4)
+    _, mcts = tiny_agent(game, channels=8)
+    inputs = iter(["0", "q"])  # play col 0, then stop on the next human turn
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+    monkeypatch.setattr(
+        mcts, "search",
+        lambda boards, sims, add_noise=False: (
+            [np.array([0.0, 1.0, 0.0, 0.0], dtype=np.float32)], [Node()]),
+    )
+
+    inspect_agent.play(game, mcts, simulations=1)
+    out = capsys.readouterr().out
+    # After human plays col 0 (agent's turn), bottom row must show X... (not O...)
+    assert "X...\n0123" in out
+    # After agent plays col 1 (human's next turn), bottom row must show XO..
+    assert "XO..\n0123" in out
+
+
+def test_animate_game_verdict_handles_positive_terminal_outcome(monkeypatch):
+    """In Othello, the player to move at terminal can win (+1) on disc count;
+    animate_game must credit the right player rather than assuming result==-1."""
+    import matplotlib
+    matplotlib.use("Agg")
+    from src.part_2_methods.ch08_alphazero import animate
+
+    game = Othello(4)
+    _, mcts = tiny_agent(game, channels=8)
+    # Force an immediate terminal position on ply 1 where side-to-move (second
+    # player) has result == +1 (i.e. second player won on disc count).
+    real_outcome = game.outcome
+    calls = {"n": 0}
+
+    def scripted_outcome(board):
+        calls["n"] += 1
+        # First check (ply 0 while condition): live; after 1 move (ply 1): +1
+        return None if calls["n"] == 1 else 1
+
+    monkeypatch.setattr(game, "outcome", scripted_outcome)
+    anim = animate.animate_game(game, mcts, simulations=1, interval=10)
+    # Render final frame and inspect the board axis title (verdict)
+    anim._func(anim._save_count - 1)
+    title = anim._fig.axes[0].get_title(loc="left")
+    assert title == "second player wins"
+    assert real_outcome is not None
 
 
 def test_the_last_mover_of_a_decisive_game_is_labelled_plus_one():

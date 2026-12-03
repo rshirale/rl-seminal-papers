@@ -84,6 +84,10 @@ def select_child(node, c_puct):
 class BatchedMCTS:
     def __init__(self, game, net, device, c_puct=1.5,
                  dirichlet_alpha=0.6, dirichlet_weight=0.25):
+        # AlphaZero scaled Dirichlet alpha inversely with typical legal moves
+        # (0.3 chess, 0.15 shogi, 0.03 Go). 6x6 Connect Four (<=6 moves) and
+        # 6x6 Othello (~4-10 moves) share similar branching factors, so 0.6
+        # works for both without retuning.
         self.game = game
         self.net = net
         self.device = device
@@ -99,20 +103,22 @@ class BatchedMCTS:
         tensor = torch.from_numpy(planes).to(self.device)
         with torch.no_grad():
             logits, values = self.net(tensor)
-            priors = torch.softmax(logits.float(), dim=1).cpu().numpy()
-        return priors, values.float().cpu().numpy()
+        return logits.float().cpu().numpy(), values.float().cpu().numpy()
 
-    def _expand(self, node, priors):
-        mask = self.game.legal_moves(node.board(self.game))
-        masked = priors * mask
-        total = masked.sum()
-        # A network that puts all its mass on illegal moves still has to
-        # produce a distribution, so fall back to uniform over legal moves.
-        # Early in training this happens often enough to matter.
-        masked = masked / total if total > 1e-8 else mask / mask.sum()
-        for action in np.nonzero(mask)[0]:
+    def _expand(self, node, logits):
+        legal = np.nonzero(self.game.legal_moves(node.board(self.game)))[0]
+        # Masked softmax over legal moves only: illegal logits never steal
+        # probability mass or underflow legal moves when an illegal logit is
+        # large.
+        legal_logits = logits[legal]
+        shifted = legal_logits - legal_logits.max()
+        weights = np.exp(shifted)
+        total = weights.sum()
+        probs = (weights / total if np.isfinite(total) and total > 0
+                 else np.full(len(legal), 1.0 / len(legal)))
+        for action, prob in zip(legal, probs):
             action = int(action)
-            node.children[action] = Node(prior=float(masked[action]),
+            node.children[action] = Node(prior=float(prob),
                                          parent=node, action=action)
 
     def search(self, boards, simulations, add_noise=True, rng=None,

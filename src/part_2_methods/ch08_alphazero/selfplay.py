@@ -41,7 +41,7 @@ def play_batch(game, mcts, num_games, simulations, temperature_moves=8,
     is labelled with the result as seen by whoever was to move there.
     """
     rng = rng or np.random.default_rng()
-    max_plies = max_plies or (game.board_shape[0] * game.board_shape[1] + 2)
+    max_plies = max_plies or (2 * game.board_shape[0] * game.board_shape[1] + 2)
 
     boards = [game.initial_board() for _ in range(num_games)]
     histories = [[] for _ in range(num_games)]
@@ -72,6 +72,9 @@ def play_batch(game, mcts, num_games, simulations, temperature_moves=8,
                 # on a fleet of a few hundred games is the difference between
                 # steady memory and none left.
                 new_root = search_roots[slot].children[action]
+                # Materialize the board before detaching parent so an unvisited
+                # child can never fail on a later board(game) lookup.
+                new_root.board(game)
                 new_root.parent = None
                 next_roots.append(new_root)
             else:

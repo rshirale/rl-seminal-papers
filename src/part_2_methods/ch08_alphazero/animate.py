@@ -48,7 +48,8 @@ def _style_bars(ax, game, ylabel):
     ax.set_xlim(-0.7, cols - 0.3)
     ax.set_ylim(0, 1.05)
     ax.set_xticks(range(cols))
-    ax.set_xlabel("column", fontsize=9, color=MUTED)
+    ax.set_xlabel("column" if game.name.startswith("connect_four")
+                  else "action", fontsize=9, color=MUTED)
     ax.set_ylabel(ylabel, fontsize=9, color=MUTED)
     ax.tick_params(labelsize=8, colors=MUTED)
     ax.grid(axis="y", color="#e6e6e1", linewidth=0.8)
@@ -104,7 +105,7 @@ def animate_game(game, mcts, simulations=100, interval=700, opponent=None,
     board = game.initial_board()
     positions, policies, chosen = [], [], []
     ply = 0
-    limit = game.board_shape[0] * game.board_shape[1] + 2
+    limit = 2 * game.board_shape[0] * game.board_shape[1] + 2
 
     while game.outcome(board) is None and ply < limit:
         # Store the position in absolute terms so the colours never swap.
@@ -127,8 +128,18 @@ def animate_game(game, mcts, simulations=100, interval=700, opponent=None,
     chosen.append(None)
 
     result = game.outcome(board)
-    verdict = ("a draw, which is correct play on this board" if result == 0
-               else f"{'second' if ply % 2 == 0 else 'first'} player wins")
+    if result is None:
+        verdict = "ply limit reached (scored as a draw)"
+    elif result == 0:
+        verdict = ("a draw, which is correct play on this board"
+                   if game.solved_value() == 0 else "a draw")
+    else:
+        # `result` is from the side to move at the terminal position (first
+        # player when ply is even, second when odd). In Othello that player
+        # can win (+1) or lose (-1) on disc count.
+        to_move_first = (ply % 2 == 0)
+        first_won = to_move_first if result > 0 else not to_move_first
+        verdict = f"{'first' if first_won else 'second'} player wins"
 
     fig, (left, right) = plt.subplots(
         1, 2, figsize=(10, 4.2), dpi=80, facecolor=SURFACE,
@@ -155,7 +166,8 @@ def animate_game(game, mcts, simulations=100, interval=700, opponent=None,
                        for c in range(len(counts))]
             right.bar(range(len(counts)), counts, color=colours, width=0.68,
                       zorder=2)
-            right.set_title(f"the search played column {pick}", fontsize=10,
+            noun = "column" if game.name.startswith("connect_four") else "action"
+            right.set_title(f"the search played {noun} {pick}", fontsize=10,
                             color=INK, loc="left", pad=10)
         return []
 

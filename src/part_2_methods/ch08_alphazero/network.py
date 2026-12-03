@@ -1,15 +1,21 @@
 """The unified AlphaZero network, sized for a board a laptop can train on.
 
-The published network -- printed in ``alphago.py`` as the contrast -- is a
-19-block, 256-channel residual tower with 22,837,864 parameters, trained on
-thousands of TPUs. The architecture here is the same shape: a shared residual
-trunk under a policy head and a value head. Two scale knobs are turned down,
-``blocks`` from 19 to 4 and ``channels`` from 256 to 64, which brings it to
-456,647 parameters on the 6x6 board and a full training run inside an hour.
+The published AlphaGo Zero / AlphaZero architecture -- printed in
+``alphago.py`` as the contrast -- is a 19-block, 256-channel residual tower
+with 22,837,864 parameters (AlphaGo Zero trained its networks on 64 GPU
+workers, while AlphaZero scaled self-play to 5,000 first-generation TPUs and
+64 second-generation TPUs for training). The architecture here keeps the same
+shared-trunk, dual-head shape while scaling the capacity down for a 6x6 board:
+``blocks`` from 19 to 4, ``channels`` from 256 to 64, 32-channel 1x1 head
+projections (versus 2 and 1 in the paper), a 128-unit value hidden layer
+(versus 256), and 3 spatial input planes (versus 17 for Go's move history).
+That brings it to 456,647 parameters on the 6x6 board and a full training run
+inside an hour.
 
-Nothing about the algorithm changes. Only the budget does. That is the honest
-version of "you can run AlphaZero at home", and it is worth being explicit
-that the gap is a factor of fifty in parameters, not a difference in kind.
+Nothing about the algorithm changes. Only the model budget and input encoding
+do. That is the honest version of "you can run AlphaZero at home", and it is
+worth being explicit that the gap is a factor of fifty in parameters, not a
+difference in kind.
 """
 
 import torch
@@ -37,8 +43,10 @@ class AlphaZeroNet(nn.Module):
 
     AlphaGo trained a policy network and a value network with the same
     architecture and no shared weights, which meant learning the same board
-    features twice. Merging them is most of what AlphaGo Zero changed, and it
-    is why a leaf evaluation here costs one forward pass rather than two.
+    features twice. Merging them into a shared residual trunk is one of
+    AlphaGo Zero's key architectural changes (alongside raw board inputs,
+    pure self-play without human games, and dropping fast rollouts), and it is
+    why a leaf evaluation here costs one forward pass rather than two.
     """
 
     def __init__(self, input_planes, board_shape, action_size,
@@ -52,7 +60,8 @@ class AlphaZeroNet(nn.Module):
         )
         self.trunk = nn.Sequential(*[ResBlock(channels) for _ in range(blocks)])
 
-        # Policy head: collapse to a couple of planes, then score every action.
+        # Policy head: 1x1 projection to 32 planes (the paper uses 2 on 19x19),
+        # then a linear layer scoring every action.
         self.policy_conv = nn.Sequential(
             nn.Conv2d(channels, 32, 1, bias=False),
             nn.BatchNorm2d(32),
@@ -60,7 +69,8 @@ class AlphaZeroNet(nn.Module):
         )
         self.policy_fc = nn.Linear(32 * rows * cols, action_size)
 
-        # Value head: collapse to one plane, then to a single number.
+        # Value head: 1x1 projection to 32 planes (the paper uses 1 on 19x19),
+        # then a 128-unit hidden layer (256 in the paper) to a scalar in [-1, 1].
         self.value_conv = nn.Sequential(
             nn.Conv2d(channels, 32, 1, bias=False),
             nn.BatchNorm2d(32),
