@@ -1,3 +1,7 @@
+[![Reinforcement Learning, The Foundational Ideas — Manning MEAP](docs/assets/meap-cover-16x9.jpg)](https://hubs.la/Q04Hq23m0)
+
+> Official companion code for [*Reinforcement Learning, The Foundational Ideas* (Manning Publications)](https://hubs.la/Q04Hq23m0) — Chapters 1–5 live on MEAP now (**50% off sitewide Dec 9–23**).
+
 # Reinforcement Learning: The Foundational Ideas
 **Author: Rahul Vasant Shirale**
 
