@@ -70,7 +70,7 @@ class DQNAgent:
         if len(self.memory) < batch_size:
             return
         # Without replay the agent learns from the transitions it just
-        # generated - consecutive, highly correlated, and biased toward
+        # generated -- consecutive, highly correlated, and biased toward
         # wherever the agent currently is. That is the failure replay fixes.
         draw = self.memory.sample if self.use_replay else self.memory.sample_recent
         states, actions, rewards, next_states, dones = draw(batch_size)
@@ -83,7 +83,7 @@ class DQNAgent:
 
         current_q = self.online_net(states).gather(1, actions.unsqueeze(1))
         with torch.no_grad():
-            # Without a target network the TD target is computed from the same
+            # Without a target network, the TD target is computed from the same
             # weights being updated: every step moves the goal it is chasing.
             bootstrap = self.target_net if self.use_target_network else self.online_net
             next_q = bootstrap(next_states).max(1)[0]
@@ -170,7 +170,7 @@ if __name__ == "__main__":
         type=int,
         default=None,
         help="Fix every RNG for a reproducible run. Omitted by default, which "
-             "keeps the original non-deterministic behaviour.",
+             "keeps the original non-deterministic behavior.",
     )
     parser.add_argument(
         "--episodes", type=int, default=NUM_EPISODES,

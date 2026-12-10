@@ -47,7 +47,7 @@ class Actor(nn.Module):
     def forward(self, state: torch.Tensor, deterministic: bool = False):
         """Returns ``(action, log_prob)``.
 
-        With ``deterministic=True`` the mean action ``tanh(mu) * max_action``
+        With ``deterministic=True``, the mean action ``tanh(mu) * max_action``
         is returned and ``log_prob`` is ``None``. That is the evaluation path:
         the policy is trained against the entropy-augmented objective but
         scored against the plain reward, so the mean action typically returns

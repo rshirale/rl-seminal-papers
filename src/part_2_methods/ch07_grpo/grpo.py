@@ -14,7 +14,7 @@ none of them are:
   identical, so the ratio is exactly 1 and ``loss_pg`` collapses to the
   negative mean of the advantages, which are standardized within the group and
   therefore sum to zero by construction. On step 0 (before the zero-initialized
-  LoRA adapters move), the KL term is also zero so the total loss is 0; on
+  LoRA adapters move), the KL term is also zero, so the total loss is 0; on
   subsequent steps the total loss equals the small positive KL penalty
   ``kl_beta * kl``. The *gradient* is emphatically not zero: differentiate
   through the ratio and REINFORCE-with-baseline falls out. This is why
@@ -76,7 +76,7 @@ def group_advantages(rewards, group_size, std_eps=STD_EPS):
     "good" would have been.
 
     Note ``std``'s default of Bessel's correction (``unbiased=True``), which is
-    what ``Tensor.std`` does and what listing 7.4 writes. With G = 8 the
+    what ``Tensor.std`` does and what listing 7.4 writes. With G = 8, the
     difference against the biased estimator is a factor of about 1.07 on the
     advantage scale -- immaterial next to the learning rate, and not worth
     diverging from the listing for.

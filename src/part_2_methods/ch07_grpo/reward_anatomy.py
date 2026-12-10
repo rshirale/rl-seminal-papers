@@ -14,7 +14,7 @@ The bottom three rows are the argument for graduated penalties rather than an
 all-or-nothing zero. An object that is correct right up to a missing closing
 brace, keys in the wrong case, and prose that never attempts JSON at all score
 three visibly different numbers. Under a rule that zeroed every unparsable
-output they would be indistinguishable, and the model would learn nothing from
+output, they would be indistinguishable, and the model would learn nothing from
 the fact that one of them was a single character away from correct.
 
 The second table is the other half of the argument. A reward that checked only
@@ -172,7 +172,7 @@ def plot(rows, figure_dir, basename="ch07-figure-reward-anatomy"):
     values = [reward for _, _, reward, _ in rows][::-1]
 
     fig, ax = plt.subplots(figsize=(6.5, 3.6))
-    # Two colours, but the sign is also readable from which side of zero the
+    # Two colors, but the sign is also readable from which side of zero the
     # bar sits on and from the printed value, so the figure survives the
     # black-and-white printing the other chapters' figures are drawn for.
     colors = ["#0077BB" if v >= 0 else "#CC3311" for v in values]

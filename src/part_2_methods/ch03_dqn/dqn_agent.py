@@ -67,7 +67,7 @@ class AtariDQNAgent:
         # ~53 GB rather than ~210 GB. (Binary GB throughout, matching the
         # figures quoted in the chapter text.)
         #
-        # The trade-off is that this agent, not the caller, owns pixel
+        # The tradeoff is that this agent, not the caller, owns pixel
         # normalization: push raw env frames, and /255 happens in
         # _states_to_tensor after sampling.
         self.memory = ReplayBuffer(
@@ -122,7 +122,7 @@ class AtariDQNAgent:
         if self.steps_done >= self.warmup_steps and len(self.memory) >= self.batch_size:
             self._learn()
             
-            # Every C steps reset Q^ = Q (Update target network)
+            # Every C steps, reset Q^ = Q (Update target network)
             if self.steps_done % self.target_update_freq == 0:
                 self._update_target_network()
 

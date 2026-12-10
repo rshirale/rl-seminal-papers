@@ -184,7 +184,7 @@ class SACAgent:
         # --- Actor update --------------------------------------------------
         # Two competing terms: -min(Q1, Q2) pulls toward actions the critics
         # rate highly, alpha * log_pi punishes certainty. As the policy
-        # sharpens its density grows without bound and log_pi -> +inf, so the
+        # sharpens, its density grows without bound and log_pi -> +inf, so the
         # term being minimized blows up. That is what prevents collapse.
         a_new, log_pi = self.actor(s)
         q1_pi, q2_pi = self.critic(s, a_new)

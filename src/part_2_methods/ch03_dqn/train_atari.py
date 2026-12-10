@@ -152,7 +152,7 @@ def main():
         type=int,
         default=None,
         help="Fix every RNG for a reproducible run. Omitted by default, which "
-             "keeps the original non-deterministic behaviour.",
+             "keeps the original non-deterministic behavior.",
     )
     args = parser.parse_args()
 

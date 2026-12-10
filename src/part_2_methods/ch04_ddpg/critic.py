@@ -6,7 +6,7 @@ class Critic(nn.Module):
     """Action-value network Q(s, a | theta^Q) from Lillicrap et al. (2015).
 
     The state enters at layer 1; the action is concatenated with the resulting
-    400-unit state embedding before layer 2. This is the paper's architecture
+    400-unit state embedding before layer 2. This is the paper's architecture,
     and the reason for it is in the gradient: the actor is trained through
     grad_a Q, so the action needs to pass through a layer that has already seen
     state-derived features rather than being appended to the raw observation.

@@ -1,7 +1,7 @@
 """Deterministic seeding for the Chapter 7 training script.
 
 Kept deliberately identical in shape to ``ch03_dqn/seeding.py``,
-``ch04_ddpg/seeding.py`` and ``ch06_sac/seeding.py``, so the book teaches one
+``ch04_ddpg/seeding.py``, and ``ch06_sac/seeding.py``, so the book teaches one
 seeding habit rather than four. What differs is which generator matters most:
 in the control chapters it was the replay buffer's minibatch draw, and here it
 is token sampling. Every completion in every group is drawn from torch's
@@ -43,7 +43,7 @@ def set_seed(seed: int, threads: int = 1) -> None:
 
     The pin is a flag here and a constant in chapter 6, and that difference
     is deliberate. Pinning costs chapter 6 nothing measurable -- its networks
-    are two-layer MLPs -- but generation on a half-billion parameter model is
+    are two-layer MLPs -- but generation on a half-billion-parameter model is
     matrix multiplication all the way down, and a single thread is several
     times slower than the machine can go. ``threads=0`` leaves torch's default
     alone and buys that speed back at the price of a reproducible transcript.

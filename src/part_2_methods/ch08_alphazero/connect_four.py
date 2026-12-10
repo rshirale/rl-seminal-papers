@@ -1,12 +1,12 @@
 """Connect Four, on the standard board and on the smaller solved ones.
 
-Van den Herik, Uiterwijk and van Rijswijck (2002) catalogue the
+Van den Herik, Uiterwijk, and van Rijswijck (2002) catalog the
 game-theoretic value of every small board (indexed here as rows x cols,
 whereas Tromp's published table writes width x height): 4x4, 6x4, 4x5, 6x5,
-6x6 and 4x7 are draws, 4x6 (6 wide x 4 high) is a second-player win, and the
+6x6, and 4x7 are draws, 4x6 (6 wide x 4 high) is a second-player win, and the
 standard 6x7 board is a first-player win. Those values are the ground truth
 this chapter checks a trained agent against, and they are why the project's
-default board is 6x6 rather than 6x7 -- on a drawn board an agent approaching
+default board is 6x6 rather than 6x7 -- on a drawn board, an agent approaching
 perfect play draws against itself every time, which is a convergence signal a
 network cannot fake by learning to output zero.
 """
@@ -16,8 +16,8 @@ import numpy as np
 from .game import Game
 
 #: Board (rows x cols) -> game-theoretic value for the first player, from
-#: van den Herik, Uiterwijk and van Rijswijck (2002), "Games solved: Now and
-#: in the future", section 3.1.1.
+#: van den Herik, Uiterwijk, and van Rijswijck (2002), "Games solved: Now and
+#: in the future," section 3.1.1.
 #:
 #: Named for its game rather than called SOLVED_VALUES because the notebook
 #: inlines both this module and othello.py into one namespace, where two

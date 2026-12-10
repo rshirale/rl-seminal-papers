@@ -11,7 +11,7 @@ enters anywhere. That property, not mathematics, is what GRPO depends on.
 
 Three tiers, in order, and the order is deliberate:
 
-  1. **Format.** Raw JSON scores, prose and markdown fences are charged. A
+  1. **Format.** Raw JSON scores; prose and markdown fences are charged. A
      model that wraps its answer in a fence has produced something no parser
      downstream will accept.
   2. **Schema conformance.** Charged in both directions -- a missing key costs,
@@ -21,7 +21,7 @@ Three tiers, in order, and the order is deliberate:
      term in the function to hack, because the model could satisfy it without
      reading the input at all.
 
-Nothing here imports torch, transformers or numpy, and that is deliberate:
+Nothing here imports torch, transformers, or numpy, and that is deliberate:
 the reward is the part of a GRPO pipeline that a reader is most likely to
 replace with their own, and it should be runnable and testable on a bare
 interpreter. ``reward_anatomy.py`` runs a range of plausible model outputs
@@ -93,7 +93,7 @@ def compute_json_reward(output_text, target):
     because an all-or-nothing rule is the obvious alternative. An object that
     is correct right up to a missing closing brace scores -1.00; keys in the
     wrong case score -0.40; prose scores -3.00. Under a rule that simply
-    zeroed every unparsable output all three would be indistinguishable, and
+    zeroed every unparsable output, all three would be indistinguishable, and
     the model would learn nothing from the fact that one of them was a single
     character away from correct. That spread *is* the learning signal.
 
@@ -128,7 +128,7 @@ def compute_json_reward(output_text, target):
     reward += 1.0                                    # parsed as an object
 
     # Tier 2 -- schema conformance, charged in both directions. Without the
-    # `extra` term the cheapest way to a high score is to emit the schema plus
+    # `extra` term, the cheapest way to a high score is to emit the schema plus
     # every plausible key the model can think of.
     missing = set(SCHEMA_KEYS) - set(data)
     extra = set(data) - set(SCHEMA_KEYS)

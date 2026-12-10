@@ -4,12 +4,12 @@ AlphaZero's headline claim is that one algorithm, with one set of
 hyperparameters, masters several games. That claim only means something if the
 agent talks to each game through the same narrow interface. Everything below
 the interface is game rules; everything above it is the agent. Nothing in
-``mcts.py``, ``selfplay.py`` or ``train.py`` imports a game module -- they
+``mcts.py``, ``selfplay.py``, or ``train.py`` imports a game module -- they
 import this one, which is what lets the same agent play Connect Four and
 Othello without a line changing.
 
 The AlphaGo pseudocode listings in the chapter are the counterexample. They
-call ``state.take_action()``, ``state.get_liberties()`` and
+call ``state.take_action()``, ``state.get_liberties()``, and
 ``rollout.simulate()`` on an interface that is never written down anywhere in
 the paper, because a Go-only system never has to say what a game *is*.
 
@@ -20,7 +20,7 @@ board on the way out, which removes an entire category of sign bug.
 This interface is also exactly what MuZero (Schrittwieser et al., 2020) takes
 away. Its Appendix A names the three places AlphaZero's search consults the
 rules -- state transitions, the legal actions at each node, and episode
-termination -- which here are ``apply_move``, ``legal_moves`` and
+termination -- which here are ``apply_move``, ``legal_moves``, and
 ``outcome``. MuZero replaces all three inside the tree with a learned model,
 masking legal actions only at the root.
 """
@@ -73,8 +73,8 @@ class Game(ABC):
         """The proven game-theoretic value of the opening position, or None.
 
         This is what makes the project's convergence measurable rather than
-        merely plausible. Van den Herik, Uiterwijk and van Rijswijck (2002)
-        catalogue the small boards; a subclass returns their entry.
+        merely plausible. Van den Herik, Uiterwijk, and van Rijswijck (2002)
+        catalog the small boards; a subclass returns their entry.
         """
         return None
 

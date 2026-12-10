@@ -190,7 +190,7 @@ const paperExamples = {
   cql: {
     title: 'Kumar et al. (2020) \u2014 CQL(H) Critic Objective', codeTitle: 'Python \u00b7 Chapter 9',
     formula: '\u03b1\u00b7E<sub>s\u223cD</sub>[log \u03a3<sub>a</sub> exp Q(s, a) \u2212 E<sub>a\u223cD</sub> Q(s, a)] + \u00bd\u00b7E<sub>D</sub>[(Q(s, a) \u2212 B\u0302<sup>\u03c0</sup>Q\u0304(s, a))<sup>2</sup>]',
-    note: 'Push down a soft maximum over all actions, push up the actions the logs contain. The pessimism lives in the critic, so no model of the logging policy is needed \u2014 and the soft maximum lands hardest on whatever the critic overvalues.',
+    note: 'Push down a soft maximum over all actions; push up the actions the logs contain. The pessimism lives in the critic, so no model of the logging policy is needed \u2014 and the soft maximum lands hardest on whatever the critic overvalues.',
     code: '<span class="c-comment"># Importance-sampled soft maximum over 10 uniform and 10 policy</span>\n<span class="c-comment"># actions per state: subtracting a log-density divides by it.</span>\n<span class="c-var">def soft_lse(q_rand, q_pi, log_pi, log_unif):</span>\n<span class="c-var">    cat = torch.cat([q_rand - log_unif, q_pi - log_pi], 1)</span>\n<span class="c-var">    return torch.logsumexp(cat, dim=1).mean()</span>\n\n<span class="c-comment"># The dataset\u2019s own actions are pushed up; the TD target has no entropy term.</span>\n<span class="c-var">push_up = q1.mean() + q2.mean()</span>\n<span class="c-accent">return</span><span class="c-var"> td_loss + cql_alpha * (push_down - push_up)</span>'
   }
 };

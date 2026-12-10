@@ -28,7 +28,7 @@ interactive control, persistence across a reload, a 375px pass, a pass with
 `localStorage` throwing, and every external link. It needs Node and a local
 Chrome (`CHROME=` overrides the path; `SHOTS=dir` saves screenshots). The
 counts are cross-checked rather than hard-coded — the live rows must agree with
-the progress text, the three `<head>` descriptions, the CTA line and
+the progress text, the three `<head>` descriptions, the CTA line, and
 `llms.txt` — so a chapter landing without the full "When adding a chapter"
 pass below fails here instead of on the live site. It is not in CI: it needs a
 browser, and its external-link check depends on the network.
@@ -48,7 +48,7 @@ browser, and its external-link check depends on the network.
 
 ## Conventions
 
-- **Design tokens, not hex values.** Colours, radii, and surfaces are CSS custom properties on `:root` in `site.css` — `--primary` (amber `#ffb74d`), `--tertiary`, `--surface`, `--sc-low` / `--sc-high`, `--on-surface`, `--outline`, `--radius-*`. Use the token; never hard-code a colour.
+- **Design tokens, not hex values.** Colors, radii, and surfaces are CSS custom properties on `:root` in `site.css` — `--primary` (amber `#ffb74d`), `--tertiary`, `--surface`, `--sc-low` / `--sc-high`, `--on-surface`, `--outline`, `--radius-*`. Use the token; never hard-code a color.
 - **Dark-first, with a light theme** under `[data-theme="light"]`, toggled by `#themeToggle` and `#mobileThemeToggle`. New markup that reads from the tokens themes for free.
 - **Chapter rows** have a fixed shape:
 
@@ -82,7 +82,7 @@ browser, and its external-link check depends on the network.
 ## Chapter READMEs
 
 Not site files, but they are the other half of what a reader lands on, and they
-drift the same way `index.html` does. All eight now carry the same shape:
+drift the same way `index.html` does. All nine now carry the same shape:
 
 ```
 # Chapter N: Title
@@ -101,7 +101,7 @@ the Chapter 7 landing, `.github/workflows/tests.yml` runs the whole suite on
 every push and pull request, so these checks now fire without anyone typing
 `make test`. It runs `make test-all` rather than `make test` on purpose: every
 notebook execution test is marked slow, and those are the ones that catch what
-a reader hits first. The fifth rule cannot be enforced at all, and is the one
+a reader hits first. The fifth rule cannot be enforced at all and is the one
 to be careful about:
 
 - **List every file.** Chapter 3's README described six files in a directory of
@@ -116,10 +116,10 @@ to be careful about:
 - **Quantitative claims carry their provenance.** A number without a source
   cannot be checked, and twice now one has been wrong in a way nothing caught:
   a fabricated middle value in chapter 3's seed scores, and chapter 6's sigma
-  figures labelled "measured at 30,000 steps" when they came from 6,000- and
+  figures labeled "measured at 30,000 steps" when they came from 6,000- and
   12,000-step probes. Chapter 4 has the pattern worth copying — a dated
   `Reproduced on YYYY-MM-DD with the defaults above:` line above the table, so
-  the command, the seeds and the date travel with the numbers. Where a CI run
+  the command, the seeds, and the date travel with the numbers. Where a CI run
   produced them, cite its workflow URL. This is the one rule
   `tests/test_readmes.py` cannot enforce, which is why it is written down.
 - **Measure the numbers, do not assert them.** Anything quantitative — a
@@ -144,8 +144,8 @@ closed:
 - **Revised table of contents and title** — the book is now *Reinforcement
   Learning: The Foundational Ideas*, and the rename covers every `<title>`, the
   og/twitter titles, both JSON-LD names, the nav brand, the author blurb, the
-  footer, `privacy.html`, `llms.txt` and the root `README.md`. The chapter
-  READMEs, notebook title cells, docstrings and the `Makefile` banner followed
+  footer, `privacy.html`, `llms.txt`, and the root `README.md`. The chapter
+  READMEs, notebook title cells, docstrings, and the `Makefile` banner followed
   on 2026-10-16; only the repository name, `rl-seminal-papers`, keeps the old
   one, because every link depends on it. The chapter order did not move, but Part
   III's content did: Chapter 10 is now contextual bandits (Li et al., 2010,
@@ -153,15 +153,15 @@ closed:
   (2018) on dynamics randomization, Chapter 13 adds InstructGPT, and Chapter 14
   is multi-turn tool use. The part titles gained "(Methods)" and "& Modern
   Paradigms". The algorithm marquee in `site.js` lost AlphaDev, dexterous
-  manipulation and humanoid locomotion, none of which the book covers any more,
-  and gained CQL, LinUCB, Decision Transformer and dynamics randomization.
+  manipulation, and humanoid locomotion, none of which the book covers any more,
+  and gained CQL, LinUCB, Decision Transformer, and dynamics randomization.
   Chapter 8 keeps AlphaZero at 2018 — the Science paper the code implements —
   where the TOC says 2017, the preprint.
 
 - **Blocked storage broke half the page.** The saved-progress read and write in
   `site.js` were the only `localStorage` calls without a `try`, so a browser
   that blocks site data threw on load and never wired up anything after them:
-  Done buttons, roadmap search and filters, path cards, copy buttons and the
+  Done buttons, roadmap search and filters, path cards, copy buttons, and the
   mobile menu all went dead without a visible error. `privacy.html`'s "change
   consent" button had the same gap. Every access is guarded now; the rule is
   that nothing on the page may depend on storage being available. The same
@@ -181,7 +181,7 @@ closed:
   last one is the difference from earlier chapters. Chapter 9 needs packages
   beyond `make install-full`, so step 2 gained a command of its own rather
   than a change to the `install-full` note: `requirements-offline.txt`, with
-  Minari, Gymnasium Robotics and the `mujoco<=3.10.0` pin Intel macOS needs.
+  Minari, Gymnasium Robotics, and the `mujoco<=3.10.0` pin Intel macOS needs.
   The same pass corrected the Atari notes in step 2 and step 3, which called
   `make install-atari` a requirement for the Atari run; `install-full`
   already includes those packages.
@@ -195,9 +195,9 @@ closed:
   (the PUCT selection rule, quoting `mcts.py` verbatim), the `progressLine`
   first-paint text (`0 of 7` → `0 of 8`), the "Core Algorithms" and "Real-World
   Systems" learn cards — the second of which still promised AlphaGo, AlphaZero,
-  AlphaDev and humanoid robotics as future work — the "Deep RL practitioner"
+  AlphaDev, and humanoid robotics as future work — the "Deep RL practitioner"
   and "Research explorer" path cards and their `pathAdvice` strings, the JSON-LD
-  topic list (which gained Monte Carlo Tree Search, Self-Play and AlphaZero),
+  topic list (which gained Monte Carlo Tree Search, Self-Play, and AlphaZero),
   the three `<head>` descriptions, the CTA line, `llms.txt` (summary, chapter
   line, and seventeen resource links), and `sitemap.xml`.
 
@@ -242,10 +242,10 @@ closed:
   real runtime. Ninety-two minutes is not what a reader budgets for a line
   sitting between two three-minute ones.
 - **Chapter 4 detail in `llms.txt`** — its module list is now as full as chapter
-  3's. Chapter 5 was the one lagging by the time anyone checked, and has been
+  3's. Chapter 5 was the one lagging by the time anyone checked and has been
   brought level in the same pass.
 - **Chapter 6 status** — now live. The chapter shipped with a README, the three
-  exercise runners, a seeding module and a test suite, so the site was brought
+  exercise runners, a seeding module, and a test suite, so the site was brought
   up with it: the chapter row, the quickstart commands, the `llms.txt` chapter
   line and its nine resource links, the three `<head>` descriptions (1–5 → 1–6),
   the "Key Takeaways" line that still called SAC planned, and `sitemap.xml`. It
@@ -259,8 +259,8 @@ closed:
   `progressLine` first-paint text ("0 of 5"), the JSON-LD topic list, and
   `make run-ch6-seeding`, which had a Chapter 5 counterpart on the page but no
   Chapter 6 one.
-- **Chapter README drift** — chapters 1, 2 and 3 were 28, 37 and 43 lines
-  against chapter 6's 138, and were file manifests rather than chapter
+- **Chapter README drift** — chapters 1, 2, and 3 were 28, 37, and 43 lines
+  against chapter 6's 138 and were file manifests rather than chapter
   companions. All three now carry Implementation Notes and Troubleshooting, and
   the shape they have to land in is written down under **Chapter READMEs**
   above. Three factual errors surfaced in the rewrite: chapter 3 listed six of
@@ -281,9 +281,9 @@ closed:
   with the modules and full execution, and the notebook was normalized to
   nbformat 4.5 with cell ids like the other four.
 - **`make run-ch3-ablation` was missing from both quickstarts.** The target
-  landed with the chapter 3 README rewrite and `tests/test_readmes.py` checks
-  the chapter documents it — but nothing checks the root `README.md` or
-  `index.html`, and it was the only chapter ablation absent from both. Added to
+  landed with the chapter 3 README rewrite, and `tests/test_readmes.py` checks
+  that the chapter documents it — but nothing checks the root `README.md` or
+  `index.html`, and it was the only chapter ablation absent from both. It was added to
   each, and `llms.txt` gained chapter 2's two runner scripts, which it listed
   for every other chapter.
 

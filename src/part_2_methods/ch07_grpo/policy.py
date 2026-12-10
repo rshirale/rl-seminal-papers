@@ -11,7 +11,7 @@ before the code:
 **The reference policy is free.** GRPO's KL term needs log-probabilities under
 a frozen reference model. On a full fine-tune that means a second copy of the
 weights resident in memory -- 14 GB for a 7B model at two bytes a parameter.
-With LoRA it costs nothing at all: ``disable_adapter()`` bypasses the adapters
+With LoRA it costs nothing at all: ``disable_adapter()`` bypasses the adapters,
 and the *same* weights are the original base model again. That is not a trick
 specific to this chapter; it is why LoRA and GRPO pair as well as they do.
 
@@ -59,7 +59,7 @@ def pick_device(force_mps=False):
     if torch.cuda.is_available():
         return "cuda"
     if force_mps and torch.backends.mps.is_available():
-        # Several ops used during generation have no MPS kernel. Without this
+        # Several ops used during generation have no MPS kernel. Without this,
         # the run dies partway through the first group rather than at load.
         os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
         return "mps"
@@ -147,7 +147,7 @@ class LoRAPolicy:
         PPO is that it needs G complete generations per prompt instead of one,
         and generating them as one padded batch costs far less than G separate
         calls -- the forward passes share the same matrix multiplications, and
-        on a GPU the extra rows are close to free.
+        on a GPU, the extra rows are close to free.
 
         Returns ``(texts, prompt_ids, gen_ids)``. The two tensors are handed
         straight to :meth:`sequence_logprob`; re-tokenizing the decoded text
@@ -197,7 +197,7 @@ class LoRAPolicy:
         silent -- the run trains, the numbers look plausible, and every
         log-probability is attributed to the wrong token.
 
-        When ``prompt_ids`` contains left-padding (e.g. a multi-prompt batch
+        When ``prompt_ids`` contains left-padding (e.g., a multi-prompt batch
         with different prompt lengths) or an explicit ``attention_mask`` is
         given, the mask is forwarded to the model so generated tokens do not
         attend to prompt padding.
@@ -246,7 +246,7 @@ class LoRAPolicy:
         **Mean over tokens (sample-level normalization).** Dividing each
         sequence's loss by its token count ``|o_i|`` matches DeepSeekMath
         Eq. (3) and carries a sign-dependent length bias (Dr. GRPO, Liu et al.,
-        2025; DAPO, Yu et al., 2025): for *positive* advantages each token of a
+        2025; DAPO, Yu et al., 2025): for *positive* advantages, each token of a
         shorter completion receives a larger update (favoring concise correct
         answers), whereas for *negative* advantages longer completions are
         penalized less per token (which can inflate incorrect chain-of-thought

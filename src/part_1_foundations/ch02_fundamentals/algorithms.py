@@ -23,7 +23,7 @@ def td0(env, episodes=500, alpha=0.1, gamma=0.99):
 
 def run_agent(env, mode='qlearning', episodes=500, alpha=0.1, gamma=0.99, epsilon=0.1):
     """
-    generic runner for Q-Learning and SARSA agents.
+    Generic runner for Q-Learning and SARSA agents.
     Matches Listing 2.3 in "Reinforcement Learning: The Foundational Ideas".
     """
     # Initialize Q-values to zero

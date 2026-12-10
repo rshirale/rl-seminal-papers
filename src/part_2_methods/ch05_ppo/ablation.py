@@ -91,7 +91,7 @@ VARIANTS = (
 # two-way contrast.
 TIGHT_VARIANT = ("Over-tight clip (eps = 0.05)", 0.05)
 
-# Distinguished by linestyle and marker, not colour: Manning prints in black
+# Distinguished by linestyle and marker, not color: Manning prints in black
 # and white, so a figure that encodes meaning in hue alone loses it on paper.
 # Kept identical in shape to ch04_ddpg/ablation.py so the two chapters teach
 # one figure convention rather than two.

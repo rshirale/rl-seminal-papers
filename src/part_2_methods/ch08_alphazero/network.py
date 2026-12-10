@@ -14,7 +14,7 @@ That brings it to 456,647 parameters on the 6x6 board and a full training run
 inside an hour.
 
 Nothing about the algorithm changes. Only the model budget and input encoding
-do. That is the honest version of "you can run AlphaZero at home", and it is
+do. That is the honest version of "you can run AlphaZero at home," and it is
 worth being explicit that the gap is a factor of fifty in parameters, not a
 difference in kind.
 """

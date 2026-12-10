@@ -27,7 +27,7 @@ class Node:
     """A position in the tree, whose board is built only when it is needed.
 
     Expanding a node creates one child per legal move, but a search visits
-    only a few of them. Materialising every child's board up front is the
+    only a few of them. Materializing every child's board up front is the
     single most expensive thing a naive implementation does, so children
     remember the move that makes them and compute the board on first visit.
     """

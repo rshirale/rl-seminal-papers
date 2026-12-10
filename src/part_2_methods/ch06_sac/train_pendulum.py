@@ -64,7 +64,7 @@ POLICY_PROBE_STATES = 512
 #: What one run reports back.
 #:
 #: ``returns`` alone is not enough to read this chapter's ablations. On
-#: Pendulum-v1 a near-deterministic policy and a broadly stochastic one earn
+#: Pendulum-v1, a near-deterministic policy and a broadly stochastic one earn
 #: the same return, so the return column cannot distinguish the variants the
 #: exercises ask you to compare -- but ``sigma`` and ``entropy`` separate them
 #: by two orders of magnitude. Kept in the shape of chapter 5's ``RunResult``,

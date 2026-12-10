@@ -4,7 +4,7 @@ A single game of Connect Four asks the network for a few thousand
 evaluations, all of them one position wide. A laptop GPU answers a batch of
 256 positions in about the same wall-clock time as a batch of one -- measured
 at 17.5 ms either way on Apple MPS -- so playing one game at a time wastes
-almost all of the hardware. Here a few hundred games advance in lockstep and
+almost all of the hardware. Here, a few hundred games advance in lockstep, and
 their searches share every forward pass.
 
 The other saving is tree reuse. Once a move is played, the subtree under the
@@ -37,15 +37,15 @@ def play_batch(game, mcts, num_games, simulations, temperature_moves=8,
 
     Every position is stored with the visit-count distribution the search
     produced -- the policy target, which is better than the raw network
-    because the search improved on it -- and once the game ends each position
-    is labelled with the result as seen by whoever was to move there.
+    because the search improved on it -- and once the game ends, each position
+    is labeled with the result as seen by whoever was to move there.
 
     ``augment`` multiplies each stored position by the board's symmetries.
     That is an AlphaGo / AlphaGo Zero technique, not an AlphaZero one: Silver
     and colleagues (2017, arXiv:1712.01815) state that "AlphaZero does not
-    augment the training data", because chess and shogi are asymmetric. It is
+    augment the training data," because chess and shogi are asymmetric. It is
     kept on by default here because both of this chapter's boards *are*
-    symmetric and the reproduced runs in the README used it. Pass
+    symmetric, and the reproduced runs in the README used it. Pass
     ``augment=False`` (``--no-augment`` on the trainer) for the paper's
     setting.
     """
@@ -105,8 +105,8 @@ def play_batch(game, mcts, num_games, simulations, temperature_moves=8,
         history = histories[index]
         # `final` is the result seen by the player to move in the terminal
         # position -- the one who did NOT make the last move. Walking back from
-        # there the sign flips at every ply, so each stored position ends up
-        # labelled with the result as its own mover saw it. Get this backwards
+        # there, the sign flips at every ply, so each stored position ends up
+        # labeled with the result as its own mover saw it. Get this backwards
         # and training still runs, the loss still falls, and the agent learns
         # to lose; test_self_play_labels_the_winner_positively exists for it.
         for offset, example in enumerate(reversed(history)):

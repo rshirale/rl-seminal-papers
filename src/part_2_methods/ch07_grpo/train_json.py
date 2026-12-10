@@ -15,7 +15,7 @@ Usage::
     python train_json.py --seed 0
 
 Needs ``transformers`` and ``peft`` (``make install-llm``) and about a gigabyte
-of model weights, downloaded once and cached by huggingface. The default 40
+of model weights, downloaded once and cached by Hugging Face. The default 40
 steps took 36 minutes on an 8-core Intel CPU with the thread count pinned to 1,
 against the 16 minutes the chapter reports; ``--threads 0`` unpins it and is
 worth several times the speed, at the cost of a reproducible transcript.
@@ -28,7 +28,7 @@ of the gain came from converting near-misses into exact hits. Read it as the
 pass@K / maj@K story in miniature: the capability was already there, and GRPO
 moved probability mass onto the outputs that were already correct. A jump from
 42 to 83% says the task was nearly solved before training started; no
-experiment at this scale can show a half-billion parameter model learning
+experiment at this scale can show a half-billion-parameter model learning
 something it could not previously do.
 """
 

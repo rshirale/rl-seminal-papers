@@ -15,7 +15,7 @@ correct a fraction *p* of the time, that happens with probability::
 
 Nothing in the default table is estimated or simulated; it is that expression.
 Two things fall out of it. A small group is only safe while the model is
-genuinely uncertain -- at p = 0.5 a group of four is already fine, at p = 0.9 a
+genuinely uncertain -- at p = 0.5 a group of four is already fine; at p = 0.9 a
 group of eight still wastes a large fraction of its steps. And the problem gets
 *worse as training succeeds*, because p climbs as the policy improves and the
 prompts the model has mastered stop producing any signal. That is the trap
@@ -51,7 +51,7 @@ ACCURACIES = (0.5, 0.7, 0.9)
 
 #: Default cut for the binary comparison in ``--history`` mode. 5.0 is the
 #: score of an output that parses, carries exactly the schema, has the right
-#: types and gets all but one field right -- i.e. the level at which a
+#: types, and gets all but one field right -- i.e., the level at which a
 #: right/wrong reward would plausibly call an output correct. It is a choice,
 #: not a measurement, which is why it is a flag.
 BINARY_THRESHOLD = 5.0
@@ -76,7 +76,7 @@ def collapse_probability(scores, group_size):
     The independence assumption is worth naming, because it is the weak point.
     Candidates within one group are drawn for the *same* prompt from the same
     policy, so they are more alike than draws pooled across a whole run; this
-    number is therefore an under-estimate of the real collapse rate. The
+    number is therefore an underestimate of the real collapse rate. The
     observed skip rate that ``--history`` prints beside it is the measurement
     that does not make the assumption, and the two are worth reading together.
     """
@@ -190,7 +190,7 @@ def plot(group_sizes, accuracies, measured, figure_dir,
     })
     os.makedirs(figure_dir, exist_ok=True)
 
-    # Distinguished by linestyle and marker as well as colour, matching
+    # Distinguished by linestyle and marker as well as color, matching
     # chapters 4 to 6: Manning prints in black and white.
     styles = [
         {"color": "#0077BB", "ls": "-", "marker": "s"},

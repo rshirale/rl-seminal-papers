@@ -48,7 +48,7 @@ def seed_env(env, seed: int) -> None:
     ``action_space.seed`` matters more here than it did in Chapter 3: DDPG's
     warmup phase drives the environment with ``action_space.sample()``, so the
     first thousand transitions in the replay buffer come from that generator.
-    Leave it unseeded and the buffer differs between runs even when everything
+    Leave it unseeded, and the buffer differs between runs even when everything
     else is pinned.
 
     ``reset(seed=...)`` is passed once to seed the underlying generator; later

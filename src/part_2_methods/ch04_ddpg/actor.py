@@ -30,7 +30,7 @@ class Actor(nn.Module):
 
         Section 7 of the paper initializes the final layer from
         U(-3e-3, 3e-3), several orders of magnitude smaller than the default,
-        so the pre-tanh activations start near zero. Without it a freshly
+        so the pre-tanh activations start near zero. Without it, a freshly
         initialized actor can emit saturated actions at +/-max_action, where
         tanh's gradient is nearly flat -- the policy then barely moves for the
         first few thousand updates.

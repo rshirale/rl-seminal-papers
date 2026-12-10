@@ -45,7 +45,7 @@ The book takes a "Papers + Code" approach across 15 chapters and 3 parts:
 - Chapter 2 algorithms: https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_1_foundations/ch02_fundamentals/algorithms.py
 - Chapter 2 environments: https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_1_foundations/ch02_fundamentals/environments.py
 - Chapter 2 Grid World TD(0) runner: https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_1_foundations/ch02_fundamentals/run_td0_gridworld.py
-- Chapter 2 Cliff Walking benchmark runner (Q-Learning vs SARSA): https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_1_foundations/ch02_fundamentals/run_cliff_benchmark.py
+- Chapter 2 Cliff Walking benchmark runner (Q-Learning vs. SARSA): https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_1_foundations/ch02_fundamentals/run_cliff_benchmark.py
 - Chapter 3 README: https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_2_methods/ch03_dqn/README.md
 - Chapter 3 Jupyter notebook: https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_2_methods/ch03_dqn/Chapter3_DQN.ipynb
 - Chapter 3 Run in Colab: https://colab.research.google.com/github/rshirale/rl-seminal-papers/blob/main/src/part_2_methods/ch03_dqn/Chapter3_DQN.ipynb
@@ -76,7 +76,7 @@ The book takes a "Papers + Code" approach across 15 chapters and 3 parts:
 - Chapter 5 Seeding helper (reproducible runs, and a runnable seed-variance demo): https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_2_methods/ch05_ppo/seeding.py
 - Chapter 5 Pendulum training script: https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_2_methods/ch05_ppo/train_pendulum.py
 - Chapter 5 Clipping ablation and hyperparameter sensitivity sweeps (chapter figures 5.8 and 5.9): https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_2_methods/ch05_ppo/ablation.py
-- Chapter 5 Sample-efficiency comparison (DDPG vs PPO vs SAC): https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_2_methods/ch05_ppo/plot_efficiency.py
+- Chapter 5 Sample-efficiency comparison (DDPG vs. PPO vs. SAC): https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_2_methods/ch05_ppo/plot_efficiency.py
 - Chapter 6 README: https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_2_methods/ch06_sac/README.md
 - Chapter 6 Jupyter notebook: https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_2_methods/ch06_sac/Chapter6_SAC.ipynb
 - Chapter 6 Run in Colab: https://colab.research.google.com/github/rshirale/rl-seminal-papers/blob/main/src/part_2_methods/ch06_sac/Chapter6_SAC.ipynb
@@ -114,16 +114,16 @@ The book takes a "Papers + Code" approach across 15 chapters and 3 parts:
 - Chapter 8 Checkpoint inspector (what the agent believes about the opening, and a game against it): https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_2_methods/ch08_alphazero/inspect_agent.py
 - Chapter 8 Search animations (one move's visit counts concentrating, and a whole game): https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_2_methods/ch08_alphazero/animate.py
 - Chapter 8 The published 19x19 AlphaGo and AlphaGo Zero architectures, to read and measure rather than train: https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_2_methods/ch08_alphazero/alphago.py
-- Chapter 8 Policy network vs rollout policy timing (the gap that forced AlphaGo to keep rollouts; no dataset needed): https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_2_methods/ch08_alphazero/benchmark.py
+- Chapter 8 Policy network vs. rollout policy timing (the gap that forced AlphaGo to keep rollouts; no dataset needed): https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_2_methods/ch08_alphazero/benchmark.py
 - Chapter 9 README: https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_3_applications/ch09_cql/README.md
 - Chapter 9 Jupyter notebook: https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_3_applications/ch09_cql/Chapter9_CQL.ipynb
 - Chapter 9 Run in Colab: https://colab.research.google.com/github/rshirale/rl-seminal-papers/blob/main/src/part_3_applications/ch09_cql/Chapter9_CQL.ipynb
-- Chapter 9 Listings 9.1-9.4 exactly as printed (the CQL critic loss, the Minari offline buffer, the offline training loop, fitted Q-evaluation): https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_3_applications/ch09_cql/cql.py
-- Chapter 9 CQL vs SAC training script (PointMaze, dataset Q-value and CQL penalty logging, plaza-task evaluation, resumable checkpoints): https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_3_applications/ch09_cql/train_cql_vs_sac.py
+- Chapter 9 Listings 9.1–9.4 exactly as printed (the CQL critic loss, the Minari offline buffer, the offline training loop, fitted Q-evaluation): https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_3_applications/ch09_cql/cql.py
+- Chapter 9 CQL vs. SAC training script (PointMaze, dataset Q-value and CQL penalty logging, plaza-task evaluation, resumable checkpoints): https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_3_applications/ch09_cql/train_cql_vs_sac.py
 - Chapter 9 FQE against true returns (exercise 9.2; twin minimum or a single critic): https://github.com/rshirale/rl-seminal-papers/blob/main/src/part_3_applications/ch09_cql/eval_fqe_vs_true.py
 
 ## Author
 
-Rahul Vasant Shirale is a Machine Learning practitioner and Manning Publications author.
+Rahul Vasant Shirale is a machine learning practitioner and Manning Publications author.
 - Personal site: https://rshirale.github.io/rahulshirale/
 - GitHub: https://github.com/rshirale

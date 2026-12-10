@@ -20,7 +20,7 @@ class SimpleDQN(nn.Module):
 
 class DQN(nn.Module):
     """
-    Deep Q-Network (DQN) Architecture from Mnih et al. (2015) - Nature paper.
+    Deep Q-Network (DQN) Architecture from Mnih et al. (2015) -- Nature paper.
     Takes a stack of 4 grayscale frames (84x84) and outputs Q-values for each possible action.
     """
     def __init__(self, input_channels: int, num_actions: int):

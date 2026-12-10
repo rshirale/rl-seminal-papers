@@ -144,7 +144,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--seed", type=int, default=None,
         help="Fix every RNG for a reproducible run. Omitted by default, which "
-             "keeps the original non-deterministic behaviour.",
+             "keeps the original non-deterministic behavior.",
     )
     parser.add_argument(
         "--episodes", type=int, default=EPISODES,

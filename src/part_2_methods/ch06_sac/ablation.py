@@ -9,7 +9,7 @@ that folding exploration into the objective is what makes SAC work, rather than
 the twin critics it shares with TD3. The default run measures that directly:
 
     1. Entropy bonus off -- ``alpha = 0`` with the temperature update skipped,
-       leaving the twin critics, the replay buffer, the soft target updates and
+       leaving the twin critics, the replay buffer, the soft target updates, and
        the stochastic actor all in place.
     2. SAC-v2 as published -- alpha learned by dual gradient descent.
 
@@ -20,7 +20,7 @@ it loses is any pressure to *keep* that spread, which is why the ablation in
 the paper reports the collapse as a variance story rather than a mean one.
 
 **``--temperature`` -- fixed temperatures (exercise 2).** Reverts to SAC-v1 by
-holding alpha at 0.01, 0.2 and 1.0, and contrasts all three against the
+holding alpha at 0.01, 0.2, and 1.0, and contrasts all three against the
 learned temperature. alpha = 1.0 weights one nat of entropy the same as one
 unit of Pendulum reward, and Pendulum's rewards run to -16 per step, so the
 entropy term is nowhere near dominant -- but the entropy floor it implies is
@@ -39,7 +39,7 @@ Two notes on reading the results:
 
   * **Read the spread column before the mean.** SAC's seed-to-seed spread is
     the chapter's own caveat on figure 6.12 -- "a single SAC run on that task
-    tells you very little". A gap narrower than the spread is not a result.
+    tells you very little." A gap narrower than the spread is not a result.
     ``seeding.py`` prints the spread on its own so the threshold has a source.
 
   * **The score is a median, not a mean.** Pendulum-v1 resets to a uniformly
@@ -119,7 +119,7 @@ REWARD_SCALE_VARIANTS = (
     ("Learned alpha, rewards x10", {"reward_scale": 10.0}),
 )
 
-# Distinguished by linestyle and marker, not colour: Manning prints in black
+# Distinguished by linestyle and marker, not color: Manning prints in black
 # and white, so a figure that encodes meaning in hue alone loses it on paper.
 # Kept identical in shape to ch04_ddpg/ablation.py and ch05_ppo/ablation.py so
 # the three chapters teach one figure convention rather than three.

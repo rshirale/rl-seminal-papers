@@ -67,7 +67,7 @@ class ReplayBuffer:
         and draws from the same distribution.
 
         Below the threshold, collisions are frequent enough that resampling
-        stops paying and the permutation is cheap anyway - so the simple call
+        stops paying and the permutation is cheap anyway -- so the simple call
         still runs, and still terminates when batch_size == size.
         """
         if self.size < 100 * batch_size:

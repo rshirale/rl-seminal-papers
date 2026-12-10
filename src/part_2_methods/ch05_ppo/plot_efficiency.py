@@ -48,7 +48,7 @@ DEFAULT_SEEDS = (0, 1, 2)
 # below is a multiplication rather than a running total.
 STEPS_PER_EPISODE = 200
 
-# Distinguished by linestyle and marker, not colour: Manning prints in black
+# Distinguished by linestyle and marker, not color: Manning prints in black
 # and white. Kept identical in shape to the STYLES table in ablation.py.
 STYLES = {
     "DDPG (chapter 4)": {"color": "#117733", "ls": "-.", "marker": "^"},

@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import animation
 
-# Two hues, far enough apart to stay distinct under colour-vision deficiency.
+# Two hues, far enough apart to stay distinct under color-vision deficiency.
 FIRST, SECOND = "#2a78d6", "#eb6834"
 EMPTY, INK, MUTED, SURFACE = "#e8e8e3", "#0b0b0b", "#8a8a85", "#fcfcfb"
 
@@ -26,7 +26,7 @@ def _draw_board(ax, board, game, title):
     """One position, drawn in absolute terms: first player is always blue.
 
     The agent's boards are canonical -- the side to move is always +1 -- so
-    drawing them directly would swap the colours every ply.
+    drawing them directly would swap the colors every ply.
     """
     rows, cols = game.board_shape
     ax.clear()
@@ -108,7 +108,7 @@ def animate_game(game, mcts, simulations=100, interval=700, opponent=None,
     limit = 2 * game.board_shape[0] * game.board_shape[1] + 2
 
     while game.outcome(board) is None and ply < limit:
-        # Store the position in absolute terms so the colours never swap.
+        # Store the position in absolute terms so the colors never swap.
         positions.append(board.copy() if ply % 2 == 0 else -board.copy())
         if opponent is not None and ply % 2 == 1:
             action = opponent(game, board, rng)

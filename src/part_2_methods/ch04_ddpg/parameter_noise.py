@@ -15,7 +15,7 @@ whole episode. That is what gets a manipulator to try a genuinely different
 grasp rather than jittering around the one it already knows.
 
 The catch is that sigma has no interpretable scale: the same perturbation
-magnitude changes behaviour wildly depending on the network's current weights,
+magnitude changes behavior wildly depending on the network's current weights,
 and how much it changes them drifts as training proceeds. Plappert et al. solve
 this with an adaptive rule -- measure how far the perturbed policy's actions
 actually moved, and scale sigma up or down to hold that distance at a target

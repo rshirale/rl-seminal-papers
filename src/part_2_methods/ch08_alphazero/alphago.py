@@ -3,8 +3,8 @@
 These are the networks the chapter prints: AlphaGo's separate policy and value
 networks from Silver and colleagues (2016), and AlphaGo Zero's merged tower
 from Silver and colleagues (2017). They are here to be instantiated,
-measured and compared against the project's network, not to be trained.
-Training them honestly needs the 30 million position KGS corpus, 50 GPUs for a
+measured, and compared against the project's network, not to be trained.
+Training them honestly needs the 30-million-position KGS corpus, 50 GPUs for a
 week for AlphaGo's value network alone, 64 GPU workers for AlphaGo Zero's
 network training, and thousands of TPUs for AlphaZero's self-play. Pretending
 otherwise is the contradiction the chapter's project exists to avoid.
@@ -71,14 +71,14 @@ class ValueNetwork(nn.Module):
 
     Identical in shape to the policy network up to the head, and trained with
     mean squared error against the game's eventual outcome. In Silver and
-    colleagues (2016) the value network actually received 49 input planes --
-    the 48 policy features plus one binary plane indicating the colour to play
+    colleagues (2016), the value network actually received 49 input planes --
+    the 48 policy features plus one binary plane indicating the color to play
     -- omitted here so both chapter listings share the same 48-plane input
     signature. The weights are *not* shared -- that is the whole point of the
     contrast with ``network.AlphaZeroNet``, which merges the two into one
     trunk.
 
-    Trained first on the same human corpus, it memorised: 0.19 mean squared
+    Trained first on the same human corpus, it memorized: 0.19 mean squared
     error on the training set against 0.37 on held-out positions, because
     successive positions within one game are almost the same position. The fix
     was 30 million self-play games contributing *one* position each.
@@ -139,7 +139,7 @@ class PublishedAlphaZeroNet(nn.Module):
 
     The papers give the shape, not a parameter count, so ``parameter_counts``
     measures one. Its 22,837,864 includes 9,987 convolution biases that the
-    batch norm after every convolution makes redundant; without them the
+    batch norm after every convolution makes redundant; without them, the
     tower is 22,827,877.
     """
 

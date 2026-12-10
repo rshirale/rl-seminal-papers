@@ -40,7 +40,7 @@ class ReplayBuffer:
 
         Rewards and done flags come back shaped (batch_size, 1) so they line up
         with the critic's (batch_size, 1) output. Left as (batch_size,) they
-        would broadcast into a (batch_size, batch_size) target and the Bellman
+        would broadcast into a (batch_size, batch_size) target, and the Bellman
         backup would be silently wrong rather than raise.
         """
         batch = random.sample(self.buf, batch_size)

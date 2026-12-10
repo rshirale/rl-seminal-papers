@@ -1,7 +1,7 @@
 """An exact solver -- the oracle the trained agent is checked against.
 
 Almost no reinforcement learning example has a correct answer to compare
-against. This one does, because van den Herik, Uiterwijk and van Rijswijck
+against. This one does, because van den Herik, Uiterwijk, and van Rijswijck
 (2002) published the game-theoretic value of every small Connect Four board
 and of 6x6 Othello, and because alpha-beta with a transposition table can
 reprove the smallest of them here in seconds rather than taking them on
@@ -76,7 +76,7 @@ def solve(game, board, alpha=-1.0, beta=1.0, table=None):
 def negamax(game, board, depth, alpha=-1.0, beta=1.0, heuristic=None):
     """Depth-limited search, used as a fixed-strength baseline opponent.
 
-    Unlike ``solve`` this is not exact, which is the point: it is a bar the
+    Unlike ``solve``, this is not exact, which is the point: it is a bar the
     agent can be measured against long before it is anywhere near perfect.
     """
     result = game.outcome(board)

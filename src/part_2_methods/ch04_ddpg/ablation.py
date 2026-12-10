@@ -72,13 +72,13 @@ SCORE_WINDOW = 20   # episodes averaged at the end of each run
 SMOOTH_WINDOW = 10  # moving average applied to the plotted curves
 RANDOM_POLICY_BASELINE = -1200.0
 
-# Distinguished by linestyle and marker, not colour: Manning prints in black
+# Distinguished by linestyle and marker, not color: Manning prints in black
 # and white, so a figure that encodes meaning in hue alone loses it on paper.
 # Figure 4.10's caption names the variants exactly this way -- "dashed line
 # with circle markers", "dash-dot line with square markers", "solid line with
 # triangle markers" -- which makes this table part of the chapter's text rather
-# than a presentation detail. The colours are a high/mid/low luminance set, so
-# the curves stay separable after greyscale conversion too.
+# than a presentation detail. The colors are a high/mid/low luminance set, so
+# the curves stay separable after grayscale conversion too.
 STYLES = {
     "No target networks":       {"color": "#CC3311", "ls": "--",  "marker": "o"},
     "Full DDPG (soft targets)": {"color": "#0077BB", "ls": "-.",  "marker": "s"},

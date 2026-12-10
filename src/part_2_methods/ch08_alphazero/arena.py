@@ -6,7 +6,7 @@ equally trustworthy -- which is the part worth reading.
 
   * a random mover, which the agent should beat almost always within a couple
     of iterations, and which stops being informative immediately afterwards;
-  * a depth-3 exact search, a real if modest bar;
+  * a depth-3 exact search, a real, if modest, bar;
   * the agent against itself, greedy and with the search noise off.
 
 The third is the one to trust on a board whose proven value is a draw. The
@@ -79,7 +79,7 @@ def mirror_match(game, mcts, simulations, num_games, rng, opening_plies=4):
     On a board whose game-theoretic value is a draw, this is the sharpest
     signal the loop has. A weak agent blunders and produces decisive games; an
     agent approaching perfect play draws with itself every time, so the number
-    climbs from 0 toward 1 and nothing about it can be faked by a network that
+    climbs from 0 toward 1, and nothing about it can be faked by a network that
     has learned to output zero.
 
     The first few plies are sampled rather than taken greedily. Without that,
@@ -132,7 +132,7 @@ def evaluate_agent(game, mcts, simulations, num_games, rng, depth=3):
     report = {}
     for label, opponent in (("random", _random_action), ("depth3", shallow)):
         totals = np.zeros(3, dtype=int)
-        # Both colours, because a player that is only good going first is a
+        # Both colors, because a player that is only good going first is a
         # player that has learned the opening and nothing else.
         for agent_first in (True, False):
             totals += play_match(game, mcts, simulations, opponent, half,

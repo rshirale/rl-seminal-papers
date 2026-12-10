@@ -136,7 +136,7 @@ class DDPGAgent:
         """Returns a clipped action, optionally with exploration noise.
 
         Pass ``explore=False`` to evaluate: the whole point of a deterministic
-        policy is that its greedy behaviour is just a forward pass.
+        policy is that its greedy behavior is just a forward pass.
         """
         s_t = torch.as_tensor(state, dtype=torch.float32, device=self.device)
         with torch.no_grad():
@@ -183,7 +183,7 @@ class DDPGAgent:
         # actor's weights, so autograd would otherwise populate a full set of
         # critic gradients that nothing consumes -- only actor_opt.step() runs.
         # Freezing the critic for the duration skips building that half of the
-        # graph. Behaviour is identical; the work is not.
+        # graph. Behavior is identical; the work is not.
         self._set_critic_requires_grad(False)
         a_loss = -self.critic(s, self.actor(s)).mean()
         self.actor_opt.zero_grad()

@@ -46,7 +46,7 @@ class RunResult(NamedTuple):
     """What a run leaves behind, for a notebook or a test to pick up.
 
     ``history`` is the per-iteration log, also written to history.json. The
-    network and game come back too because the obvious next thing to do with a
+    network and game come back too, because the obvious next thing to do with a
     finished run is measure it, and rebuilding them from the checkpoint to do
     that is a step with nothing to teach.
     """
@@ -83,7 +83,7 @@ def loss_fn(policy_logits, value_pred, target_policy, target_value):
     gradient, which is the gradient of ``(wd / 2) ||theta||^2`` -- so the
     default 1e-4 corresponds to c = 5e-5, and matching the paper's c would
     take ``--weight-decay 2e-4``. Adam then rescales that gradient per
-    parameter, so even a matched constant does not regularise the way it
+    parameter, so even a matched constant does not regularize the way it
     would under the SGD with momentum Silver and colleagues used.
     """
     value_loss = F.mse_loss(value_pred, target_value)

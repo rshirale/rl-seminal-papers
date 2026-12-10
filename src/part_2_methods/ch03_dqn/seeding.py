@@ -2,7 +2,7 @@
 
 CartPole DQN is high variance. Three unseeded 200-episode runs on the same
 machine produced last-50 averages of 69.6, 76.2, and 92.1 -- a 32% spread with
-nothing differing but RNG state. Without a fixed seed a reader has no way to
+nothing differing but RNG state. Without a fixed seed, a reader has no way to
 tell an actual bug from an unlucky draw, which is why both training scripts
 accept ``--seed``.
 """

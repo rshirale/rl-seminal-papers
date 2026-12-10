@@ -2,14 +2,14 @@
 
 This directory contains the Python implementations for Chapter 5 of **"Reinforcement Learning: The Foundational Ideas"**. It implements PPO from Schulman et al. (2017), *Proximal Policy Optimization Algorithms*. The runnable experiment verifies the full pipeline on `Pendulum-v1` in about four minutes on a CPU.
 
-TRPO got its stability by solving a constrained optimisation problem: maximise the surrogate objective subject to a hard KL bound, which needs a conjugate-gradient solve and a Fisher-vector product on every update. PPO's claim is that you can keep almost all of that stability and throw away all of that machinery. Clip the probability ratio to `[1 − ε, 1 + ε]` and take the pessimistic minimum, and an ordinary first-order optimiser stops taking the step that would have destroyed the policy — because past the clip the objective goes flat and the gradient goes to zero.
+TRPO got its stability by solving a constrained optimization problem: maximize the surrogate objective subject to a hard KL bound, which needs a conjugate-gradient solve and a Fisher-vector product on every update. PPO's claim is that you can keep almost all of that stability and throw away all of that machinery. Clip the probability ratio to `[1 − ε, 1 + ε]` and take the pessimistic minimum, and an ordinary first-order optimizer stops taking the step that would have destroyed the policy — because past the clip, the objective goes flat and the gradient goes to zero.
 
-Chapter 4's DDPG was off-policy and deterministic. PPO is on-policy and stochastic: it collects a rollout, updates on it for several epochs, and throws it away. That costs sample efficiency and buys a much more forgiving optimisation problem.
+Chapter 4's DDPG was off-policy and deterministic. PPO is on-policy and stochastic: it collects a rollout, updates on it for several epochs, and throws it away. That costs sample efficiency and buys a much more forgiving optimization problem.
 
 ## File Structure
 
 - `actor_critic.py`: `Actor` and `Critic`. The actor emits a `torch.distributions.Normal` whose **mean** is squashed into the action bounds with `tanh`; the standard deviation is a state-independent `log_std` parameter, a modern convention the 2017 paper does not specify. The critic is a separate backbone — the two networks share no parameters.
-- `ppo_agent.py`: `PPOAgent`. Computes GAE(λ) advantages, then optimises the clipped surrogate for `k_epochs` passes of minibatches. `update()` returns `(approx_kl, clip_frac)` rather than nothing, because those are the two numbers the chapter teaches you to watch.
+- `ppo_agent.py`: `PPOAgent`. Computes GAE(λ) advantages, then optimizes the clipped surrogate for `k_epochs` passes of minibatches. `update()` returns `(approx_kl, clip_frac)` rather than nothing, because those are the two numbers the chapter teaches you to watch.
 - `seeding.py`: `set_seed` and `episode_seed` cover every RNG a run draws from, in one place. Also runnable — it trains one seed at a time and prints the spread.
 - `train_pendulum.py`: the runnable Pendulum-v1 experiment. `main()` is importable and returns a `RunResult` of `(returns, approx_kls, clip_fracs)`, so `ablation.py` drives one configuration per call instead of re-implementing the loop.
 - `ablation.py`: the clipping ablation behind the chapter's figure 5.9, plus the one-at-a-time sensitivity sweeps behind figure 5.8.
@@ -60,7 +60,7 @@ The sensitivity sweeps vary one hyperparameter at a time around the published co
 make run-ch5-sweep
 ```
 
-Compare PPO's sample efficiency against DDPG and SAC on one axis. This one spans chapters 4, 5, and 6, and takes about thirty minutes — SAC needs the fewest samples and the most wall-clock, because it takes a gradient step per environment step:
+Compare PPO's sample efficiency against DDPG and SAC on one axis. This one spans chapters 4, 5, and 6 and takes about thirty minutes — SAC needs the fewest samples and the most wall-clock, because it takes a gradient step per environment step:
 ```bash
 make run-ch5-efficiency
 ```
@@ -92,7 +92,7 @@ Interactive notebook: open `Chapter5_PPO.ipynb` locally, or in [Google Colab](ht
 
 - **Seeds overlap between runs.** `episode_seed` is `seed + episode`, so runs 0 and 1 share 199 of their 200 environment start states, shifted by one episode. The runs still differ — weight init and the minibatch permutations differ — but the environment streams are near-copies rather than independent draws. This makes the measured 237-point spread a *lower* bound on the spread across genuinely independent seeds, which is the conservative direction for the claims built on it. Documented rather than fixed, because widening the stride would change every number the chapter prints.
 
-- **Knobs the paper's listing omits.** The loss carries a 0.5 value coefficient and a 0.01 entropy bonus, and gradients are clipped to a global norm of 0.5. All three are standard in reference implementations and none is in the paper's pseudocode.
+- **Knobs the paper's listing omits.** The loss carries a 0.5 value coefficient and a 0.01 entropy bonus, and gradients are clipped to a global norm of 0.5. All three are standard in reference implementations, and none is in the paper's pseudocode.
 
 - **The efficiency comparison spans three chapters, so it drives all three from one place.** `plot_efficiency.py` calls `main()` in `ch04_ddpg`, `ch05_ppo`, and `ch06_sac` and seeds each run itself through `seeding.set_seed`. That last part matters: chapter 4 does not pin its own thread count, so seeding from the caller is what makes the figure reproducible across all three. (Chapter 6 grew its own `seeding.py` when that chapter shipped and now pins its own; the caller's `set_seed` is harmless there and still covers chapter 4.) SAC budgets in environment steps rather than episodes, so it is the one runner that converts (`episodes × 200`, which is exact because Pendulum-v1 always truncates at 200 steps and never terminates).
 
@@ -100,11 +100,11 @@ Interactive notebook: open `Chapter5_PPO.ipynb` locally, or in [Google Colab](ht
 
 ## Troubleshooting
 
-- **My numbers do not match the book.** Check the thread pin first: run `python -c "import torch; print(torch.get_num_threads())"` inside the training process' environment. It should be 1. `train_pendulum.py` pins it through `set_seed`, and the notebook pins it directly in its setup cell — the notebook is standalone by design and imports nothing from `src/`, so it duplicates the line rather than sharing it. Beyond that, exact reproduction is guaranteed only within a platform and PyTorch version — the trend, not the digits, is what transfers.
+- **My numbers do not match the book.** Check the thread pin first: run `python -c "import torch; print(torch.get_num_threads())"` inside the training process's environment. It should be 1. `train_pendulum.py` pins it through `set_seed`, and the notebook pins it directly in its setup cell — the notebook is standalone by design and imports nothing from `src/`, so it duplicates the line rather than sharing it. Beyond that, exact reproduction is guaranteed only within a platform and PyTorch version — the trend, not the digits, is what transfers.
 
-- **The agent is not learning.** Read `approx_kl` and `clip_frac` before touching anything. Healthy runs sit around `approx_kl` 0.005–0.03 and `clip_frac` 0.08–0.25. `approx_kl` above 0.05 means the policy is jumping too far — lower `--lr` or `--eps-clip`. `clip_frac` near 0 means the clip never binds and you have no trust region; near 1 means it binds on everything and throttles learning.
+- **The agent is not learning.** Read `approx_kl` and `clip_frac` before touching anything. Healthy runs sit around `approx_kl` 0.005–0.03 and `clip_frac` 0.08–0.25. `approx_kl` above 0.05 means the policy is jumping too far — lower `--lr` or `--eps-clip`. `clip_frac` near 0 means the clip never binds and you have no trust region; `clip_frac` near 1 means it binds on everything and throttles learning.
 
-- **A hyperparameter change "helped" but I only ran one seed.** It probably did not. Run `make run-ch5-seeding` and compare your gap against the 237-point spread. Anything smaller is a draw.
+- **A hyperparameter change "helped," but I only ran one seed.** It probably did not. Run `make run-ch5-seeding` and compare your gap against the 237-point spread. Anything smaller is a draw.
 
 - **`ModuleNotFoundError: No module named 'src'`.** Run the `-m` form from the project root, not from this directory. The scripts also work when run directly (`python train_pendulum.py`) from inside this directory, which is the fallback the `if __package__` branches exist for — but the two are not interchangeable from the same working directory.
 

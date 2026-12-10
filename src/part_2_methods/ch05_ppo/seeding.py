@@ -8,7 +8,7 @@ treatment.
 
 That spread is the number Chapter 5 leans on when it argues which
 hyperparameter differences three seeds can actually resolve: a gap narrower
-than it is not a result, it is a draw. Running this module is what produces
+than it is not a result; it is a draw. Running this module is what produces
 it, so the chapter's threshold has a source a reader can re-run rather than a
 figure they have to take on trust.
 
@@ -39,7 +39,7 @@ def set_seed(seed: int) -> None:
     environment's own RNG for episode start states (seeded separately -- see
     ``episode_seed``). Missing any one leaves the run non-reproducible.
 
-    Unlike Chapters 3 and 4 this does not seed the ``random`` module or the
+    Unlike Chapters 3 and 4, this does not seed the ``random`` module or the
     action space. PPO draws from neither: there is no replay buffer calling
     ``random.sample`` and no warmup phase calling ``action_space.sample()``.
     Seeding them anyway would suggest the run depends on them.
