@@ -17,7 +17,7 @@ measured seconds per training step (evaluation excluded), and, on a fixed
 probe of 4,096 dataset transitions, the average dataset Q-value with the
 critic loss split into its TD part and its CQL penalty (push_down - push_up,
 summed over both critics, before cql_alpha). Those are the curves exercise
-9.6 asks for. Every evaluation also keeps a checkpoint_<step>.pt with the
+9.5 asks for. Every evaluation also keeps a checkpoint_<step>.pt with the
 actor and critic, so the checkpoint at the dataset Q-value's peak can be
 evaluated later; checkpoint.pt is always the latest full checkpoint, for
 --resume.
@@ -28,9 +28,10 @@ Usage, from the repository root:
     python -m src.part_3_applications.ch09_cql.train_cql_vs_sac \
         --name sac --cql-alpha 0.0
 
-Exercise 9.6: train at alpha 1 for 50,000 steps, then continue the same run
-to 200,000. --resume reads runs/<name>/checkpoint.pt and stops if
---cql-alpha differs from the run's, so repeat the same --name and alpha.
+Exercises 9.5 and 9.6: train at alpha 1 for 50,000 steps (9.5) and then
+continue the same run to 200,000 (9.6). --resume reads runs/<name>/checkpoint.pt
+and stops if --cql-alpha differs from the run's, so repeat the same --name and
+alpha.
     python -m src.part_3_applications.ch09_cql.train_cql_vs_sac \
         --name cql_a1 --cql-alpha 1.0
     python -m src.part_3_applications.ch09_cql.train_cql_vs_sac \

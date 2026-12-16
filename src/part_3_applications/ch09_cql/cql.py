@@ -45,6 +45,7 @@ def cql_critic_loss(critic, critic_target, actor, batch,
 # --- Listing 9.2 ---------------------------------------------------------
 import minari
 import numpy as np
+import torch
 
 class OfflineBuffer:
     def __init__(self, *columns):
