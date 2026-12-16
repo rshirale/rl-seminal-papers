@@ -21,6 +21,9 @@ command line, and nothing else:
     test passed, because it ran the cells as ``__notebook__``. The test below
     runs them as ``__main__``, with a kernel's argv, so it would catch that.
 
+    Chapter 6's actor and critic go through the same transformation. They import
+nothing from the package, so it drops only their ``__main__`` smoke tests.
+
 Three kinds of check:
 
   * structure -- the ids, no stored output, the commented install line, the
@@ -170,9 +173,11 @@ def test_the_setup_cell_defines_what_the_transformation_removed():
 @pytest.mark.parametrize("path", [CH6 / "actor.py", CH6 / "critic.py"],
                          ids=["actor.py", "critic.py"])
 def test_chapter_6_networks_are_inlined_verbatim(path):
-    expected = path.read_text().rstrip() + "\n"
-    # Nothing to transform: neither file imports from the package.
-    assert inlined(path) == expected
+    # Neither file imports from the package, so the only thing the
+    # transformation removes is the smoke test under the __main__ guard.
+    expected = inlined(path)
+    assert expected == path.read_text().split(
+        '\nif __name__ == "__main__":')[0].rstrip() + "\n"
     assert expected in code_cells(), (
         f"The notebook's {path.name} cell has drifted from "
         f"src/part_2_methods/ch06_sac/{path.name}.")
@@ -224,8 +229,7 @@ def test_the_cells_appear_in_teaching_order():
     """Networks, then the listings in order, then the experiment, then its
     check. A reordering is a decision, not a refactor."""
     cells = code_cells()
-    order = ([(CH6 / "actor.py").read_text().rstrip() + "\n",
-              (CH6 / "critic.py").read_text().rstrip() + "\n"]
+    order = ([inlined(CH6 / "actor.py"), inlined(CH6 / "critic.py")]
              + listings() + [inlined(CH9 / n) for n in SCRIPTS])
     positions = [cells.index(c) for c in order]
     assert positions == sorted(positions)
