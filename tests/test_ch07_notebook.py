@@ -188,14 +188,28 @@ def test_notebook_reward_matches_the_module_on_every_figure_case(notebook_ns):
 
 
 def test_notebook_compliance_matches_the_module(notebook_ns):
+    """The notebook's ``parse_compliant`` agrees with ``is_compliant`` on
+    every figure case.
+
+    They differ, by design, on text after the object: ``is_compliant`` reads
+    the first balanced object, so a record followed by prose or a second copy
+    passes, while ``parse_compliant`` parses the whole completion and fails
+    it. The last two assertions pin that difference, so changing either
+    definition is a decision rather than an accident.
+    """
     from src.part_2_methods.ch07_grpo import reward_anatomy
     from src.part_2_methods.ch07_grpo.rewards import is_compliant
 
+    parse_compliant = notebook_ns["parse_compliant"]
     target = reward_anatomy.TARGET
     for _, text, _, module_value in (reward_anatomy.score_table()
                                      + reward_anatomy.hack_table()):
-        assert bool(notebook_ns["is_compliant"](text, target)) is module_value
+        assert (parse_compliant(text) is not None) is module_value
         assert bool(is_compliant(text, target)) is module_value
+
+    trailing = json.dumps(target) + " trailing prose"
+    assert is_compliant(trailing, target)
+    assert parse_compliant(trailing) is None
 
 
 def test_notebook_dataset_is_the_same_dataset(notebook_ns):
@@ -242,14 +256,18 @@ def test_notebook_objective_matches_the_module_numerically():
     )
 
 
+COUNTS = {"schema compliance": 2, "exact field accuracy": 1}
+
+
 def test_notebook_summary_cell_survives_one_scored_step():
     """Regression guard: a 1-step scored run must not divide by zero when
     reporting first/last half reward averages."""
     cell = find_cell("mean reward, first half")
     namespace = {
-        "evaluate": lambda rows: 0.5,
+        "evaluate": lambda rows: (COUNTS, 4),
         "EVAL_ROWS": [],
-        "baseline": 0.4,
+        "baseline": {"schema compliance": 1, "exact field accuracy": 0},
+        "baseline_total": 4,
         "STEPS": 1,
         "history": [{"step": 0, "reward": 4.2, "skipped": False}],
     }
@@ -309,8 +327,14 @@ def test_notebook_runs_top_to_bottom(monkeypatch):
             )
 
     assert len(namespace["history"]) == 1
-    assert 0.0 <= namespace["baseline"] <= 1.0
-    assert 0.0 <= namespace["after"] <= 1.0
+    # evaluate() returns ({metric: hits}, completions scored).
+    for name in ("baseline", "after"):
+        counts, total = namespace[name], namespace[f"{name}_total"]
+        assert set(counts) == {"schema compliance", "exact field accuracy"}
+        assert total > 0
+        assert all(0 <= hits <= total for hits in counts.values())
+        # An exact match is a compliant record, so it cannot be more common.
+        assert counts["exact field accuracy"] <= counts["schema compliance"]
     # Whether the single step was taken or skipped depends on the sample, but
     # the record has to say which.
     assert "skipped" in namespace["history"][0]
